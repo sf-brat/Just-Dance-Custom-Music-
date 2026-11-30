@@ -1,6 +1,7 @@
 import datetime
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -8,6 +9,8 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -23,6 +26,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QSpinBox,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -32,6 +36,44 @@ from PySide6.QtWidgets import (
 
 APP_NAME = "Just Dance Custom Project Manager"
 META_FILE = ".jdcp_project.json"
+
+VIDEO_CODECS = {
+    "VP9 (.webm — лучший для JD PC, экономия 30–50%)": {
+        "ext": ".webm",
+        "vcodec": "libvpx-vp9",
+        "crf": 28,
+        "extra": ["-b:v", "0", "-row-mt", "1"],
+        "acodec": "libopus",
+    },
+    "AV1 (.webm — максимальное сжатие, SVT-AV1)": {
+        "ext": ".webm",
+        "vcodec": "libsvtav1",
+        "crf": 30,
+        "extra": ["-preset", "6"],
+        "acodec": "libopus",
+    },
+    "H.265 / HEVC (.mp4 — высокое сжатие)": {
+        "ext": ".mp4",
+        "vcodec": "libx265",
+        "crf": 24,
+        "extra": ["-tag:v", "hvc1"],
+        "acodec": "aac",
+    },
+    "H.264 (.mp4 — быстрый и совместимый)": {
+        "ext": ".mp4",
+        "vcodec": "libx264",
+        "crf": 22,
+        "extra": [],
+        "acodec": "aac",
+    },
+    "VP8 (.webm — классический кодек JD PC)": {
+        "ext": ".webm",
+        "vcodec": "libvpx",
+        "crf": 12,
+        "extra": ["-b:v", "3500k", "-auto-alt-ref", "0"],
+        "acodec": "libvorbis",
+    },
+}
 
 
 def open_in_explorer(path: Path):
@@ -83,6 +125,10 @@ def get_component_class(component: dict) -> str:
     return ""
 
 
+def format_mb(size_bytes: int) -> str:
+    return f"{size_bytes / (1024 * 1024):.1f} МБ"
+
+
 class ScriptWorker(QThread):
     log_line = Signal(str)
     finished_job = Signal(bool, str)
@@ -94,6 +140,7 @@ class ScriptWorker(QThread):
 
     def run(self):
         try:
+            creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
             process = subprocess.Popen(
                 self.cmd,
                 cwd=self.cwd,
@@ -102,17 +149,18 @@ class ScriptWorker(QThread):
                 text=True,
                 encoding="utf-8",
                 errors="replace",
+                creationflags=creationflags,
             )
             if process.stdout is not None:
                 for line in process.stdout:
-                    cleaned = line.rstrip("\r\n")
+                    cleaned = line.strip()
                     if cleaned:
                         self.log_line.emit(cleaned)
             rc = process.wait()
             if rc == 0:
                 self.finished_job.emit(True, "Операция успешно завершена.")
             else:
-                self.finished_job.emit(False, f"Скрипт завершился с кодом {rc}.")
+                self.finished_job.emit(False, f"Процесс завершился с кодом {rc}.")
         except Exception as exc:
             self.finished_job.emit(False, f"Ошибка запуска: {exc}")
 
@@ -121,22 +169,24 @@ class SettingsDialog(QDialog):
     def __init__(self, settings: dict, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Настройки")
-        self.resize(540, 210)
+        self.resize(560, 250)
         layout = QVBoxLayout(self)
         form = QFormLayout()
 
         self.unpacker = QLineEdit(str(settings.get("unpacker") or ""))
         self.packer = QLineEdit(str(settings.get("packer") or ""))
         self.karaoke_editor = QLineEdit(str(settings.get("karaoke_editor") or ""))
+        self.ffmpeg_path = QLineEdit(str(settings.get("ffmpeg") or "ffmpeg"))
 
         form.addRow("Скрипт распаковки (.py):", self._path_row(self.unpacker, "Python scripts (*.py)"))
         form.addRow("Скрипт упаковки (.py):", self._path_row(self.packer, "Python scripts (*.py)"))
         form.addRow("Редактор KTape (.py):", self._path_row(self.karaoke_editor, "Python scripts (*.py)"))
+        form.addRow("Путь к ffmpeg:", self._path_row(self.ffmpeg_path, "Executable (*.exe);;All files (*)"))
         layout.addLayout(form)
 
         hint = QLabel(
-            "При запуске редактора KTape передаются: путь к .ktape.ckd, "
-            "а при наличии — пути к _musictrack.tpl.ckd и аудиофайлу."
+            "Если ffmpeg добавлен в системную переменную PATH, оставьте просто «ffmpeg» "
+            "или укажите полный путь до ffmpeg.exe."
         )
         hint.setWordWrap(True)
         layout.addWidget(hint)
@@ -166,6 +216,7 @@ class SettingsDialog(QDialog):
             "unpacker": self.unpacker.text().strip(),
             "packer": self.packer.text().strip(),
             "karaoke_editor": self.karaoke_editor.text().strip(),
+            "ffmpeg": self.ffmpeg_path.text().strip() or "ffmpeg",
         }
 
 
@@ -197,11 +248,85 @@ class SongDescriptionDialog(QDialog):
         return self.title_edit.text().strip(), self.artist_edit.text().strip()
 
 
+class VideoCompressDialog(QDialog):
+    def __init__(self, video_path: Path, parent=None):
+        super().__init__(parent)
+        self.video_path = video_path
+        self.setWindowTitle("Сжатие видео (FFmpeg)")
+        self.setMinimumWidth(480)
+        layout = QVBoxLayout(self)
+
+        size_str = format_mb(video_path.stat().st_size) if video_path.exists() else "—"
+        info = QLabel(f"Файл: {video_path.name} ({size_str})")
+        info.setStyleSheet("font-weight: bold;")
+        layout.addWidget(info)
+
+        form = QFormLayout()
+        self.codec_combo = QComboBox()
+        self.codec_combo.addItems(list(VIDEO_CODECS.keys()))
+        self.codec_combo.currentTextChanged.connect(self._on_codec_changed)
+        form.addRow("Кодек сжатия:", self.codec_combo)
+
+        self.crf_spin = QSpinBox()
+        self.crf_spin.setRange(14, 42)
+        self.crf_spin.setValue(28)
+        form.addRow("Качество (CRF, выше = сильнее сжатие):", self.crf_spin)
+
+        self.speed_combo = QComboBox()
+        self.speed_combo.addItems(["fast (быстро)", "medium (баланс)", "slow (макс. сжатие)"])
+        self.speed_combo.setCurrentIndex(1)
+        form.addRow("Скорость кодирования:", self.speed_combo)
+
+        self.keep_audio_cb = QCheckBox("Оставить аудиодорожку без изменений (или перекодировать в Opus/AAC)")
+        self.keep_audio_cb.setChecked(True)
+        form.addRow("", self.keep_audio_cb)
+
+        self.replace_cb = QCheckBox("Заменить исходный видеофайл в папке проекта")
+        self.replace_cb.setChecked(True)
+        form.addRow("", self.replace_cb)
+
+        self.backup_cb = QCheckBox("Сохранить резервную копию исходника (.bak)")
+        self.backup_cb.setChecked(False)
+        form.addRow("", self.backup_cb)
+
+        layout.addLayout(form)
+
+        note = QLabel(
+            "Подсказка: для уменьшения объёма на ~30–45% без заметной потери чёткости "
+            "оптимальны VP9 (CRF 28–31) или H.265 (CRF 24–27)."
+        )
+        note.setWordWrap(True)
+        note.setStyleSheet("color: #777;")
+        layout.addWidget(note)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText("Сжать")
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _on_codec_changed(self, label: str):
+        cfg = VIDEO_CODECS.get(label)
+        if cfg:
+            self.crf_spin.setValue(cfg["crf"])
+
+    def config(self) -> dict:
+        label = self.codec_combo.currentText()
+        cfg = VIDEO_CODECS[label].copy()
+        speed_idx = self.speed_combo.currentIndex()
+        cfg["speed_idx"] = speed_idx
+        cfg["crf"] = self.crf_spin.value()
+        cfg["keep_audio"] = self.keep_audio_cb.isChecked()
+        cfg["replace"] = self.replace_cb.isChecked()
+        cfg["backup"] = self.backup_cb.isChecked()
+        return cfg
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_NAME)
-        self.resize(1160, 760)
+        self.resize(1180, 770)
         self.app_dir = Path(__file__).resolve().parent
         self.settings_file = self.app_dir / "manager_settings.json"
         self.settings = self.load_settings()
@@ -211,7 +336,7 @@ class MainWindow(QMainWindow):
         self.projects_root.mkdir(parents=True, exist_ok=True)
 
         self.current_project: Path | None = None
-        self.worker: ScriptWorker | None = None
+        self.active_workers: list[ScriptWorker] = []
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -301,11 +426,12 @@ class MainWindow(QMainWindow):
         action_row.addWidget(self.folder_btn)
         right_layout.addLayout(action_row)
 
-        self.files_table = QTableWidget(0, 3)
-        self.files_table.setHorizontalHeaderLabels(["Тип", "Файл", "Действия"])
+        self.files_table = QTableWidget(0, 4)
+        self.files_table.setHorizontalHeaderLabels(["Тип", "Файл", "Размер", "Действия"])
         self.files_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.files_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.files_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.files_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
         self.files_table.verticalHeader().setVisible(False)
         self.files_table.setEditTriggers(QTableWidget.NoEditTriggers)
         right_layout.addWidget(self.files_table, 1)
@@ -314,17 +440,60 @@ class MainWindow(QMainWindow):
         log_layout = QVBoxLayout(log_group)
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
-        self.log_view.setMaximumHeight(120)
+        self.log_view.setMaximumHeight(130)
         log_layout.addWidget(self.log_view)
         right_layout.addWidget(log_group)
 
         splitter.addWidget(right)
-        splitter.setSizes([300, 860])
+        splitter.setSizes([300, 880])
 
         self.refresh_projects()
 
+    def closeEvent(self, event):
+        running = [w for w in self.active_workers if w.isRunning()]
+        if running:
+            reply = QMessageBox.question(
+                self,
+                "Выполняется задача",
+                "Сейчас выполняется фоновая операция (распаковка, упаковка или сжатие видео). Дождаться завершения?",
+                QMessageBox.Yes | QMessageBox.No,
+            )
+            if reply == QMessageBox.Yes:
+                event.ignore()
+                return
+            for w in running:
+                w.quit()
+                w.wait(2000)
+        super().closeEvent(event)
+
     def append_log(self, text: str):
         self.log_view.appendPlainText(text)
+
+    def _start_worker(self, cmd: list[str], cwd: Path | None, on_finished):
+        self._set_busy(True)
+        worker = ScriptWorker(cmd, cwd=cwd, parent=self)
+        self.active_workers.append(worker)
+
+        def handle_done(ok: bool, msg: str):
+            self._set_busy(False)
+            on_finished(ok, msg)
+
+        def cleanup():
+            if worker in self.active_workers:
+                self.active_workers.remove(worker)
+            worker.deleteLater()
+
+        worker.log_line.connect(self.append_log, Qt.QueuedConnection)
+        worker.finished_job.connect(handle_done, Qt.QueuedConnection)
+        worker.finished.connect(cleanup, Qt.QueuedConnection)
+        worker.start()
+
+    def _is_busy(self) -> bool:
+        return any(w.isRunning() for w in self.active_workers)
+
+    def _set_busy(self, busy: bool):
+        self.unpack_btn.setEnabled(not busy)
+        self.pack_btn.setEnabled(not busy)
 
     def load_settings(self) -> dict:
         if self.settings_file.exists():
@@ -566,8 +735,6 @@ class MainWindow(QMainWindow):
             count = int(value)
             if count == 1:
                 return "1 танцующий"
-            if 2 <= count <= 4:
-                return f"{count} танцующих"
             return f"{count} танцующих"
         except (TypeError, ValueError):
             return str(value) if value is not None else "—"
@@ -658,6 +825,9 @@ class MainWindow(QMainWindow):
             file_item.setToolTip(str(path))
             self.files_table.setItem(row, 1, file_item)
 
+            size_text = format_mb(path.stat().st_size) if path.exists() else "—"
+            self.files_table.setItem(row, 2, QTableWidgetItem(size_text))
+
             actions = QWidget()
             layout = QHBoxLayout(actions)
             layout.setContentsMargins(2, 2, 2, 2)
@@ -669,20 +839,135 @@ class MainWindow(QMainWindow):
             layout.addWidget(open_btn)
             layout.addWidget(explorer_btn)
 
+            if kind == "Видео":
+                compress_btn = QPushButton("Сжать видео")
+                compress_btn.clicked.connect(lambda checked=False, p=path: self.compress_video(p))
+                layout.addWidget(compress_btn)
+
             if kind == "Karaoke KTape":
                 edit_btn = QPushButton("Редактор")
                 edit_btn.clicked.connect(lambda checked=False, p=path: self.open_karaoke_editor(p))
                 layout.addWidget(edit_btn)
 
-            self.files_table.setCellWidget(row, 2, actions)
+            self.files_table.setCellWidget(row, 3, actions)
         self.files_table.resizeRowsToContents()
 
-    def _set_busy(self, busy: bool):
-        self.unpack_btn.setEnabled(not busy)
-        self.pack_btn.setEnabled(not busy)
+    def compress_video(self, video_path: Path):
+        if self._is_busy():
+            QMessageBox.information(self, "Занято", "Дождитесь завершения текущей операции.")
+            return
+        if not video_path.exists():
+            QMessageBox.warning(self, "Файл не найден", str(video_path))
+            return
+
+        ffmpeg_bin = str(self.settings.get("ffmpeg") or "ffmpeg").strip() or "ffmpeg"
+        if Path(ffmpeg_bin).parent != Path(".") and not Path(ffmpeg_bin).is_file():
+            QMessageBox.warning(self, "FFmpeg не найден", "Укажите правильный путь к ffmpeg.exe в Настройках.")
+            return
+        if Path(ffmpeg_bin).parent == Path(".") and shutil.which(ffmpeg_bin) is None:
+            QMessageBox.warning(
+                self,
+                "FFmpeg не найден",
+                "FFmpeg не найден в PATH. Установите FFmpeg или укажите путь к ffmpeg.exe в Настройках.",
+            )
+            return
+
+        dialog = VideoCompressDialog(video_path, self)
+        if dialog.exec() != QDialog.Accepted:
+            return
+
+        cfg = dialog.config()
+        target_ext = cfg["ext"]
+        vcodec = cfg["vcodec"]
+        crf = cfg["crf"]
+        speed_idx = cfg["speed_idx"]
+
+        if cfg["replace"]:
+            final_path = video_path.with_suffix(target_ext)
+        else:
+            final_path = video_path.with_name(f"{video_path.stem}_compressed{target_ext}")
+
+        temp_output = final_path.with_name(f"{final_path.stem}.__tmp_encode{target_ext}")
+        if temp_output.exists():
+            try:
+                temp_output.unlink()
+            except OSError:
+                pass
+
+        cmd = [ffmpeg_bin, "-y", "-hide_banner", "-loglevel", "info", "-i", str(video_path), "-c:v", vcodec, "-crf", str(crf)]
+
+        if vcodec == "libvpx-vp9":
+            cpu_used = ["4", "2", "1"][speed_idx]
+            cmd.extend(["-cpu-used", cpu_used, "-deadline", "good"])
+        elif vcodec in ("libx265", "libx264"):
+            preset = ["fast", "medium", "slow"][speed_idx]
+            cmd.extend(["-preset", preset])
+        elif vcodec == "libsvtav1":
+            preset = ["8", "6", "4"][speed_idx]
+            cmd.extend(["-preset", preset])
+
+        cmd.extend(cfg["extra"])
+
+        if cfg["keep_audio"]:
+            # Если исходный контейнер совпадает с целевым и кодек аудио совместим, пробуем copy, иначе перекодируем
+            if video_path.suffix.lower() == target_ext.lower():
+                cmd.extend(["-c:a", "copy"])
+            else:
+                cmd.extend(["-c:a", cfg["acodec"], "-b:a", "192k"])
+        else:
+            cmd.append("-an")
+
+        cmd.append(str(temp_output))
+
+        old_size = video_path.stat().st_size
+        project_dir = self.current_project
+        self.append_log(f"Сжатие видео ({vcodec}, CRF={crf}): {video_path.name}...")
+
+        def on_done(ok: bool, msg: str):
+            if not ok or not temp_output.exists() or temp_output.stat().st_size == 0:
+                if temp_output.exists():
+                    try:
+                        temp_output.unlink()
+                    except OSError:
+                        pass
+                self.append_log(f"Ошибка сжатия: {msg}")
+                QMessageBox.critical(self, "Ошибка FFmpeg", f"Не удалось сжать видео.\n{msg}")
+                return
+
+            new_size = temp_output.stat().st_size
+            try:
+                if cfg["replace"]:
+                    if cfg["backup"]:
+                        bak_path = video_path.with_suffix(video_path.suffix + ".bak")
+                        if bak_path.exists():
+                            bak_path.unlink()
+                        video_path.rename(bak_path)
+                    elif video_path != final_path and video_path.exists():
+                        video_path.unlink()
+                    elif final_path.exists():
+                        final_path.unlink()
+                    temp_output.rename(final_path)
+                else:
+                    if final_path.exists():
+                        final_path.unlink()
+                    temp_output.rename(final_path)
+
+                saved_pct = (1 - new_size / max(1, old_size)) * 100
+                summary = (
+                    f"Сжатие завершено: {final_path.name}\n"
+                    f"Было: {format_mb(old_size)} -> Стало: {format_mb(new_size)} ({saved_pct:+.1f}%)"
+                )
+                self.append_log(summary.replace("\n", " | "))
+                if project_dir and self.current_project and project_dir.resolve() == self.current_project.resolve():
+                    self.populate_details()
+                QMessageBox.information(self, "Готово", summary)
+            except Exception as exc:
+                QMessageBox.critical(self, "Ошибка замены файла", str(exc))
+
+        self._start_worker(cmd, cwd=video_path.parent, on_finished=on_done)
 
     def unpack_project(self):
-        if not self.current_project or self.worker is not None:
+        if not self.current_project or self._is_busy():
             return
         meta = self.read_meta(self.current_project)
         unpacker_raw = self.settings.get("unpacker") or ""
@@ -708,11 +993,8 @@ class MainWindow(QMainWindow):
         project_dir = self.current_project
 
         self.append_log(f"Распаковка {ipk.name} -> {output}")
-        self._set_busy(True)
 
         def on_done(ok: bool, msg: str):
-            self._set_busy(False)
-            self.worker = None
             self.append_log(msg)
             if ok:
                 cur_meta = self.read_meta(project_dir)
@@ -724,13 +1006,14 @@ class MainWindow(QMainWindow):
             else:
                 QMessageBox.critical(self, "Ошибка распаковки", msg)
 
-        self.worker = ScriptWorker([sys.executable, str(unpacker), str(ipk), str(output)], cwd=unpacker.parent)
-        self.worker.log_line.connect(self.append_log)
-        self.worker.finished_job.connect(on_done)
-        self.worker.start()
+        self._start_worker(
+            [sys.executable, str(unpacker), str(ipk), str(output)],
+            cwd=unpacker.parent,
+            on_finished=on_done,
+        )
 
     def pack_project(self):
-        if not self.current_project or self.worker is not None:
+        if not self.current_project or self._is_busy():
             return
         packer_raw = self.settings.get("packer") or ""
         packer = Path(packer_raw)
@@ -749,21 +1032,19 @@ class MainWindow(QMainWindow):
             return
 
         self.append_log(f"Упаковка {content} -> {output}")
-        self._set_busy(True)
 
         def on_done(ok: bool, msg: str):
-            self._set_busy(False)
-            self.worker = None
             self.append_log(msg)
             if ok:
                 QMessageBox.information(self, "Готово", f"IPK запакован:\n{output}")
             else:
                 QMessageBox.critical(self, "Ошибка упаковки", msg)
 
-        self.worker = ScriptWorker([sys.executable, str(packer), str(content), output], cwd=packer.parent)
-        self.worker.log_line.connect(self.append_log)
-        self.worker.finished_job.connect(on_done)
-        self.worker.start()
+        self._start_worker(
+            [sys.executable, str(packer), str(content), output],
+            cwd=packer.parent,
+            on_finished=on_done,
+        )
 
     def open_project_folder(self):
         if self.current_project:
