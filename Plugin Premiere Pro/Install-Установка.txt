@@ -1,0 +1,11 @@
+1) Переместите папку JDTimelineRunner в "C:\Users\<ИмяПользователя>\AppData\Roaming\Adobe\CEP\extensions\"
+Если в "Adobe" нет папки "CEP", то создаем её (и создаем в ней "extensions")
+
+2) Запусти DebugModePremierePro2022.bat для перевода Premiere Pro в режим отладки.
+
+reg add "HKCU\Software\Adobe\CSXS.11" /v PlayerDebugMode /t REG_SZ /d 1 /f
+
+PlayerDebugMode = 1 для CSXS.11 — версия CEP для Premiere Pro 2022
+
+3) Открой любую последовательность в Premiere Pro 2022, перетащи или выбери сгенерированный *_premiere_timeline.jsx в панели и нажми «Запустить .jsx».
+Verification: Выполняется код внутри .jsx и появляется уведомление о расстановке видео и аудио на таймлайне.

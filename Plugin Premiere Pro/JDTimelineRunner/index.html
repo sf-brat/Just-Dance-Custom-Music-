@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>JD Timeline Runner</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1e1e1e; color: #eee; margin: 12px; font-size: 13px; }
+  .drop { border: 2px dashed #555; border-radius: 8px; padding: 18px; text-align: center; color: #bbb; margin-bottom: 10px; }
+  .drop.over { border-color: #4ea1ff; color: #fff; background: rgba(78,161,255,0.12); }
+  .path { font-size: 11px; color: #9ecbff; word-break: break-all; margin: 8px 0 12px; min-height: 28px; }
+  button { width: 100%; padding: 8px 10px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #444; background: #2d2d2d; color: #fff; cursor: pointer; }
+  button:hover { background: #3a3a3a; }
+  button.primary { background: #2b6cb0; border-color: #3182ce; font-weight: bold; }
+  button.primary:hover { background: #3182ce; }
+  .log { font-size: 11px; color: #aaa; margin-top: 8px; white-space: pre-wrap; }
+</style>
+<script src="./CSInterface.js"></script>
+</head>
+<body>
+  <div id="dropZone" class="drop">Перетащи сюда файл <b>.jsx</b></div>
+  <button type="button" id="pickBtn">Выбрать .jsx файл…</button>
+  <div id="filePath" class="path">Файл не выбран</div>
+  <button type="button" id="runBtn" class="primary">Запустить .jsx в Premiere</button>
+  <div id="log" class="log"></div>
+
+<script>
+(function () {
+  const cs = typeof CSInterface !== "undefined" ? new CSInterface() : null;
+  const fs = typeof require === "function" ? require("fs") : null;
+  const dropZone = document.getElementById("dropZone");
+  const filePathEl = document.getElementById("filePath");
+  const logEl = document.getElementById("log");
+  let selectedJsx = "";
+
+  function setLog(msg) {
+    logEl.textContent = msg;
+  }
+
+  function setJsxPath(p) {
+    if (!p || !p.toLowerCase().endsWith(".jsx")) {
+      setLog("Выберите файл с расширением .jsx");
+      return;
+    }
+    selectedJsx = p;
+    filePathEl.textContent = p;
+    setLog("Готов к запуску.");
+  }
+
+  document.getElementById("pickBtn").addEventListener("click", function () {
+    if (!cs || !window.cep || !window.cep.fs) {
+      setLog("CEP API недоступен.");
+      return;
+    }
+    const res = window.cep.fs.showOpenDialog(false, false, "Выбрать .jsx скрипт", "", ["jsx"]);
+    if (res && res.data && res.data.length > 0) {
+      setJsxPath(res.data[0]);
+    }
+  });
+
+  dropZone.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    dropZone.classList.add("over");
+  });
+
+  dropZone.addEventListener("dragleave", function () {
+    dropZone.classList.remove("over");
+  });
+
+  dropZone.addEventListener("drop", function (e) {
+    e.preventDefault();
+    dropZone.classList.remove("over");
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length > 0 && files[0].path) {
+      setJsxPath(files[0].path);
+    }
+  });
+
+  document.getElementById("runBtn").addEventListener("click", function () {
+    if (!selectedJsx) {
+      setLog("Сначала выбери или перетащи .jsx файл.");
+      return;
+    }
+    if (!fs) {
+      setLog("Модуль fs недоступен.");
+      return;
+    }
+    if (!cs) {
+      setLog("CSInterface не найден — положи CSInterface.js рядом с index.html.");
+      return;
+    }
+    try {
+      const code = fs.readFileSync(selectedJsx, "utf8");
+      setLog("Выполняю скрипт...");
+      cs.evalScript(code, function (result) {
+        setLog("Результат: " + (result || "выполнено"));
+      });
+    } catch (err) {
+      setLog("Ошибка чтения .jsx: " + err.message);
+    }
+  });
+})();
+</script>
+</body>
+</html>

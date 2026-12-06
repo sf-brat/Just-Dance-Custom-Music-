@@ -419,10 +419,13 @@ class MainWindow(QMainWindow):
         self.unpack_btn.clicked.connect(self.unpack_project)
         self.pack_btn = QPushButton("Запаковать IPK")
         self.pack_btn.clicked.connect(self.pack_project)
+        self.premiere_btn = QPushButton("Подготовить файлы для видеоредактора")
+        self.premiere_btn.clicked.connect(self.prepare_premiere_assets)
         self.folder_btn = QPushButton("Открыть папку проекта")
         self.folder_btn.clicked.connect(self.open_project_folder)
         action_row.addWidget(self.unpack_btn)
         action_row.addWidget(self.pack_btn)
+        action_row.addWidget(self.premiere_btn)
         action_row.addWidget(self.folder_btn)
         right_layout.addLayout(action_row)
 
@@ -494,6 +497,7 @@ class MainWindow(QMainWindow):
     def _set_busy(self, busy: bool):
         self.unpack_btn.setEnabled(not busy)
         self.pack_btn.setEnabled(not busy)
+        self.premiere_btn.setEnabled(not busy)
 
     def load_settings(self) -> dict:
         if self.settings_file.exists():
@@ -1045,6 +1049,105 @@ class MainWindow(QMainWindow):
             cwd=packer.parent,
             on_finished=on_done,
         )
+    
+    def prepare_premiere_assets(self):
+        if not self.current_project or self._is_busy():
+            return
+
+        ffmpeg_bin = str(self.settings.get("ffmpeg") or "ffmpeg").strip() or "ffmpeg"
+        if Path(ffmpeg_bin).parent != Path(".") and not Path(ffmpeg_bin).is_file():
+            QMessageBox.warning(self, "FFmpeg не найден", "Укажите путь к ffmpeg.exe в Настройках.")
+            return
+        if Path(ffmpeg_bin).parent == Path(".") and shutil.which(ffmpeg_bin) is None:
+            QMessageBox.warning(self, "FFmpeg не найден", "FFmpeg не найден в PATH.")
+            return
+
+        files = self.find_files()
+        musictrack = next((p for k, p in files if k == "Musictrack"), None)
+        video = next((p for k, p in files if k == "Видео"), None)
+        audio = next((p for k, p in files if k == "Аудио"), None)
+
+        if not musictrack:
+            p, _ = QFileDialog.getOpenFileName(
+                self, "Выбрать *_musictrack.tpl.ckd", str(self.current_project), "CKD files (*.ckd);;All files (*)"
+            )
+            if not p:
+                return
+            musictrack = Path(p)
+
+        if not video:
+            p, _ = QFileDialog.getOpenFileName(
+                self, "Выбрать видеофайл", str(self.current_project), "Video (*.webm *.mp4 *.bik);;All files (*)"
+            )
+            if not p:
+                return
+            video = Path(p)
+
+        if not audio:
+            p, _ = QFileDialog.getOpenFileName(
+                self, "Выбрать аудиофайл", str(self.current_project), "Audio (*.ogg *.wav *.mp3);;All files (*)"
+            )
+            if not p:
+                return
+            audio = Path(p)
+
+        # Коренная папка распакованного проекта (или сама папка проекта, если extracted нет)
+        extracted_dir = self.current_project #/ "extracted_media"
+        target_root = extracted_dir if extracted_dir.exists() else self.current_project
+        project_dir = self.current_project
+
+        self.append_log(f"Подготовка под Premiere Pro в: {target_root}")
+        self._set_busy(True)
+
+        from premiere_prep import prepare_for_premiere
+
+        class PremiereWorker(QThread):
+            log_line = Signal(str)
+            done = Signal(bool, str)
+
+            def run(self):
+              try:
+                jsx_path = prepare_for_premiere(
+                    ffmpeg_bin=ffmpeg_bin,
+                    out_dir=target_root,
+                    musictrack_path=musictrack,
+                    video_path=video,
+                    audio_path=audio,
+                    log_fn=self.log_line.emit,
+                )
+                self.done.emit(True, str(jsx_path))
+              except Exception as exc:
+                self.done.emit(False, str(exc))
+
+        worker = PremiereWorker(self)
+        self.active_workers.append(worker)
+
+        def on_done(ok: bool, info: str):
+         self._set_busy(False)
+         if ok:
+            self.append_log(f"Готово: {info}")
+            if project_dir and self.current_project and project_dir.resolve() == self.current_project.resolve():
+                self.populate_details()
+            QMessageBox.information(
+                self,
+                "Готово для Premiere Pro",
+                f"Файлы сконвертированы и сохранён скрипт:\n{info}\n\n"
+                "В Premiere Pro 2022 отключите привязку (S) при ручной правке и запустите .jsx скрипт.",
+            )
+         else:
+            self.append_log(f"Ошибка подготовки Premiere: {info}")
+            QMessageBox.critical(self, "Ошибка", info)
+
+        def cleanup():
+         if worker in self.active_workers:
+            self.active_workers.remove(worker)
+         worker.deleteLater()
+
+        worker.log_line.connect(self.append_log, Qt.QueuedConnection)
+        worker.done.connect(on_done, Qt.QueuedConnection)
+        worker.finished.connect(cleanup, Qt.QueuedConnection)
+        worker.start()
+
 
     def open_project_folder(self):
         if self.current_project:
