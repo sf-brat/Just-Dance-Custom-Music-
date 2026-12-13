@@ -54,6 +54,15 @@ def run_ffmpeg(cmd: list[str]):
 def escape_jsx_path(p: Path) -> str:
     return str(p.resolve()).replace("\\", "/")
 
+def _video_encode_args(encoder_mode: str) -> list[str]:
+    mode = (encoder_mode or "cpu").lower()
+    if mode == "nvidia":
+        return ["-c:v", "h264_nvenc", "-rc", "vbr", "-cq", "23", "-preset", "p4", "-pix_fmt", "yuv420p"]
+    if mode == "amd":
+        return ["-c:v", "h264_amf", "-quality", "balanced", "-rc", "cqp", "-qp_i", "23", "-qp_p", "23", "-pix_fmt", "yuv420p"]
+    if mode == "intel":
+        return ["-c:v", "h264_qsv", "-global_quality", "23", "-preset", "medium", "-pix_fmt", "yuv420p"]
+    return ["-c:v", "libx264", "-crf", "23", "-preset", "fast", "-pix_fmt", "yuv420p"]
 
 def build_jsx_script(video_out: Path, audio_out: Path, video_start_sec: float, audio_start_sec: float, jsx_out: Path):
     v_path = escape_jsx_path(video_out)
@@ -146,6 +155,7 @@ def prepare_for_premiere(
     musictrack_path: Path | None,
     video_path: Path | None,
     audio_path: Path | None,
+    encoder_mode: str = "cpu",
     log_fn=print,
 ) -> Path:
     out_dir = Path(out_dir)
@@ -173,6 +183,7 @@ def prepare_for_premiere(
 
     log_fn(f"videoStartTime = {video_start:.3f} с -> видео: {video_pos:.3f} с, аудио: {audio_pos:.3f} с")
 
+    encoder_args = _video_encode_args(encoder_mode)
     # Конвертируем видео в H.264 + AAC (.mp4) для надёжной работы в Premiere Pro 2022
     log_fn(f"Конвертация видео в {video_out.name}...")
     run_ffmpeg([
@@ -183,14 +194,7 @@ def prepare_for_premiere(
         "error",
         "-i",
         str(video_path),
-        "-c:v",
-        "libx264",
-        "-crf",
-        "22",
-        "-preset",
-        "fast",
-        "-pix_fmt",
-        "yuv420p",
+        *encoder_args,
         "-c:a",
         "aac",
         "-b:a",

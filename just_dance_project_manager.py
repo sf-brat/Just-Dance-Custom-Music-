@@ -5,9 +5,11 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+import re
 
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QCheckBox,
     QComboBox,
@@ -18,6 +20,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -182,6 +185,17 @@ class SettingsDialog(QDialog):
         form.addRow("Скрипт упаковки (.py):", self._path_row(self.packer, "Python scripts (*.py)"))
         form.addRow("Редактор KTape (.py):", self._path_row(self.karaoke_editor, "Python scripts (*.py)"))
         form.addRow("Путь к ffmpeg:", self._path_row(self.ffmpeg_path, "Executable (*.exe);;All files (*)"))
+        
+        self.encoder_mode = QComboBox()
+        self.encoder_mode.addItems([
+            "Процессор (CPU — libx264)",
+            "NVIDIA (NVENC — h264_nvenc)",
+            "AMD (AMF — h264_amf)",
+            "Intel (QuickSync — h264_qsv)",
+        ])
+        mode_map = {"cpu": 0, "nvidia": 1, "amd": 2, "intel": 3}
+        self.encoder_mode.setCurrentIndex(mode_map.get(str(settings.get("encoder_mode") or "cpu"), 0))
+        form.addRow("Кодировщик видео (Premiere):", self.encoder_mode)
         layout.addLayout(form)
 
         hint = QLabel(
@@ -212,11 +226,14 @@ class SettingsDialog(QDialog):
             field.setText(path)
 
     def values(self) -> dict:
+        modes = ["cpu", "nvidia", "amd", "intel"]
+        idx = max(0, min(3, self.encoder_mode.currentIndex()))
         return {
             "unpacker": self.unpacker.text().strip(),
             "packer": self.packer.text().strip(),
             "karaoke_editor": self.karaoke_editor.text().strip(),
             "ffmpeg": self.ffmpeg_path.text().strip() or "ffmpeg",
+            "encoder_mode": modes[idx],
         }
 
 
@@ -361,16 +378,56 @@ class MainWindow(QMainWindow):
         left = QWidget()
         left_layout = QVBoxLayout(left)
         left_layout.addWidget(QLabel("Мои проекты"))
+
+        left_opts = QHBoxLayout()
+        self.group_by_year_cb = QCheckBox("Группировать по году (JDVersion)")
+        self.group_by_year_cb.setChecked(bool(self.settings.get("group_by_jdversion", False)))
+        self.group_by_year_cb.toggled.connect(self.toggle_group_by_year)
+        left_opts.addWidget(self.group_by_year_cb)
+        left_layout.addLayout(left_opts)
+
+        tag_filter_row = QHBoxLayout()
+        tag_filter_row.addWidget(QLabel("Тег:"))
+        self.tag_filter_combo = QComboBox()
+        self.tag_filter_combo.currentTextChanged.connect(lambda _=None: self.refresh_projects())
+        tag_filter_row.addWidget(self.tag_filter_combo, 1)
+        left_layout.addLayout(tag_filter_row)
+
         self.project_list = QListWidget()
-        self.project_list.currentItemChanged.connect(self.select_project)
+        self.project_list.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.project_list.itemSelectionChanged.connect(self.on_project_selection_changed)
         left_layout.addWidget(self.project_list, 1)
+
+        tags_box = QGroupBox("Теги проекта")
+        tags_layout = QVBoxLayout(tags_box)
+        self.project_tags_label = QLabel("Теги: —")
+        self.project_tags_label.setWordWrap(True)
+        tags_layout.addWidget(self.project_tags_label)
+
+        tags_btns = QHBoxLayout()
+        add_tag_btn = QPushButton("＋ Тег")
+        add_tag_btn.clicked.connect(self.add_project_tag)
+        remove_tag_btn = QPushButton("－ Убрать тег")
+        remove_tag_btn.clicked.connect(self.remove_project_tag)
+        tags_btns.addWidget(add_tag_btn)
+        tags_btns.addWidget(remove_tag_btn)
+        tags_layout.addLayout(tags_btns)
+        left_layout.addWidget(tags_box)
 
         buttons = QHBoxLayout()
         new_btn = QPushButton("＋ Новый проект")
         new_btn.clicked.connect(self.create_project)
+        
+        self.batch_ipk_btn = QPushButton("Папка .ipk…")
+        self.batch_ipk_btn.clicked.connect(self.batch_import_ipk_folder)
+ 
+        self.delete_btn = QPushButton("Удалить")
+        self.delete_btn.clicked.connect(self.delete_selected_projects)
         refresh_btn = QPushButton("Обновить")
         refresh_btn.clicked.connect(self.refresh_projects)
         buttons.addWidget(new_btn)
+        buttons.addWidget(self.batch_ipk_btn)
+        buttons.addWidget(self.delete_btn)
         buttons.addWidget(refresh_btn)
         left_layout.addLayout(buttons)
         splitter.addWidget(left)
@@ -423,6 +480,11 @@ class MainWindow(QMainWindow):
         self.premiere_btn.clicked.connect(self.prepare_premiere_assets)
         self.folder_btn = QPushButton("Открыть папку проекта")
         self.folder_btn.clicked.connect(self.open_project_folder)
+        
+        self.add_files_btn = QPushButton("Добавить файлы…")             #
+        self.add_files_btn.clicked.connect(self.add_files_to_project)   #
+        action_row.addWidget(self.add_files_btn)                        #
+        
         action_row.addWidget(self.unpack_btn)
         action_row.addWidget(self.pack_btn)
         action_row.addWidget(self.premiere_btn)
@@ -498,6 +560,9 @@ class MainWindow(QMainWindow):
         self.unpack_btn.setEnabled(not busy)
         self.pack_btn.setEnabled(not busy)
         self.premiere_btn.setEnabled(not busy)
+        self.batch_ipk_btn.setEnabled(not busy)
+        if hasattr(self, "premiere_btn"):
+            self.premiere_btn.setEnabled(not busy)
 
     def load_settings(self) -> dict:
         if self.settings_file.exists():
@@ -537,35 +602,7 @@ class MainWindow(QMainWindow):
                 return True
         return bool(meta.get("unpacked", False))
 
-    def refresh_projects(self, select_folder: Path | None = None):
-        current_target = select_folder or self.current_project
-        self.project_list.blockSignals(True)
-        self.project_list.clear()
-
-        selected_row = -1
-        for folder in sorted(self.projects_root.iterdir(), key=lambda p: p.name.lower()):
-            if folder.is_dir() and (folder / META_FILE).exists():
-                meta = self.read_meta(folder)
-                unpacked = self.is_project_unpacked(folder, meta)
-                title = str(meta.get("name") or folder.name)
-                item = QListWidgetItem(("🟢 " if unpacked else "🔴 ") + title)
-                item.setData(Qt.UserRole, str(folder))
-                self.project_list.addItem(item)
-                if current_target and folder.resolve() == current_target.resolve():
-                    selected_row = self.project_list.count() - 1
-
-        self.project_list.blockSignals(False)
-
-        if selected_row >= 0:
-            self.project_list.setCurrentRow(selected_row)
-            self.current_project = Path(self.project_list.item(selected_row).data(Qt.UserRole))
-            self.populate_details()
-        elif self.project_list.count() > 0:
-            self.project_list.setCurrentRow(0)
-        else:
-            self.current_project = None
-            self.clear_details()
-
+    
     def read_meta(self, folder: Path) -> dict:
         try:
             data = json.loads((folder / META_FILE).read_text(encoding="utf-8"))
@@ -620,18 +657,7 @@ class MainWindow(QMainWindow):
         accepted = dialog.exec() == QDialog.Accepted
         return field.text(), accepted
 
-    def select_project(self, item: QListWidgetItem | None, previous=None):
-        if item is None:
-            self.current_project = None
-            self.clear_details()
-            return
-        raw_path = item.data(Qt.UserRole)
-        if not raw_path:
-            self.current_project = None
-            self.clear_details()
-            return
-        self.current_project = Path(raw_path)
-        self.populate_details()
+
 
     def clear_details(self):
         self.project_title.setText("Выберите проект")
@@ -643,6 +669,7 @@ class MainWindow(QMainWindow):
         self.song_difficulty_label.setText("Сложность (Difficulty): —")
         self.song_sweat_label.setText("Энергичность (SweatDifficulty): —")
         self.song_version_label.setText("JDVersion: —")
+        self.project_tags_label.setText("Теги: —")
         self.files_table.setRowCount(0)
 
     def project_root_content(self) -> Path | None:
@@ -716,7 +743,427 @@ class MainWindow(QMainWindow):
             if show_error:
                 QMessageBox.warning(self, "Song Description", f"Не удалось прочитать songdesc.tpl.ckd:\n{exc}")
         return None
+    
+    
+    @staticmethod
+    def _sanitize_project_name(raw_name: str) -> str:
+        return "".join(c for c in raw_name.strip() if c not in '<>:"/\\|?*').strip()
 
+    def _create_project_record(self, ipk_path: Path, custom_name: str | None = None) -> Path | None:
+        base_name = custom_name if custom_name else ipk_path.stem
+        safe_name = self._sanitize_project_name(base_name)
+        if not safe_name:
+            return None
+
+        folder = self.projects_root / safe_name
+        if folder.exists():
+            suffix = 2
+            while (self.projects_root / f"{safe_name}_{suffix}").exists():
+                suffix += 1
+            folder = self.projects_root / f"{safe_name}_{suffix}"
+            safe_name = folder.name
+
+        folder.mkdir(parents=True, exist_ok=True)
+        meta = {
+            "name": safe_name,
+            "source_ipk": str(ipk_path.resolve()),
+            "unpacked": False,
+            "created": datetime.datetime.now().isoformat(timespec="seconds"),
+        }
+        self.write_meta(folder, meta)
+        return folder
+
+    def batch_import_ipk_folder(self):
+        if self._is_busy():
+            QMessageBox.information(self, "Занято", "Дождитесь завершения текущей операции.")
+            return
+
+        folder_str = QFileDialog.getExistingDirectory(
+            self, "Выбрать папку с .ipk файлами", str(self.projects_root)
+        )
+        if not folder_str:
+            return
+
+        src_dir = Path(folder_str)
+        ipk_files = sorted(
+            [p for p in src_dir.iterdir() if p.is_file() and p.suffix.lower() == ".ipk"],
+            key=lambda p: p.name.lower(),
+        )
+        if not ipk_files:
+            QMessageBox.information(self, "Нет .ipk", "В выбранной папке не найдено файлов *.ipk.")
+            return
+
+        unpacker_raw = self.settings.get("unpacker") or ""
+        unpacker = Path(unpacker_raw)
+        if not unpacker_raw or not unpacker.is_file():
+            QMessageBox.warning(self, "Распаковщик", "Укажите корректный путь к скрипту распаковки в Настройках.")
+            return
+
+        queue: list[tuple[Path, Path]] = []
+        for ipk in ipk_files:
+            proj_dir = self._create_project_record(ipk)
+            if proj_dir:
+                queue.append((ipk, proj_dir))
+
+        if not queue:
+            return
+
+        self.refresh_projects(select_folder=queue[0][1])
+        self.append_log(f"Пакетная распаковка: найдено {len(queue)} .ipk в «{src_dir.name}».")
+        self._run_batch_unpack(queue, 0, unpacker)
+
+    def _run_batch_unpack(self, queue: list[tuple[Path, Path]], index: int, unpacker: Path):
+        if index >= len(queue):
+            self.refresh_projects()
+            self.append_log("Пакетная распаковка всех .ipk завершена.")
+            QMessageBox.information(self, "Готово", f"Обработано и распаковано проектов: {len(queue)}.")
+            return
+
+        ipk, proj_dir = queue[index]
+        out_dir = proj_dir / "extracted"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        self.append_log(f"[{index + 1}/{len(queue)}] Распаковка {ipk.name}...")
+
+        def on_one_done(ok: bool, msg: str):
+            self.append_log(f"[{index + 1}/{len(queue)}] {msg}")
+            if ok:
+                meta = self.read_meta(proj_dir)
+                meta["unpacked"] = True
+                meta["extracted_dir"] = str(out_dir)
+                self.write_meta(proj_dir, meta)
+            self._run_batch_unpack(queue, index + 1, unpacker)
+
+        self._start_worker(
+            [sys.executable, str(unpacker), str(ipk), str(out_dir)],
+            cwd=unpacker.parent,
+            on_finished=on_one_done,
+        )
+    
+    
+    @staticmethod
+    def extract_jd_year(song_data: dict | None) -> str:
+        if not isinstance(song_data, dict):
+            return "Без года"
+        raw = song_data.get("JDVersion")
+        if raw is None or str(raw).strip() == "":
+            return "Без года"
+        text = str(raw).strip()
+        match = re.search(r"(19|20)\d{2}", text)
+        if match:
+            return match.group(0)
+        return text
+
+    def read_song_description_for_folder(self, folder: Path) -> dict | None:
+        search_roots = []
+        extracted = folder / "extracted"
+        if extracted.exists():
+            search_roots.append(extracted)
+        search_roots.append(folder)
+
+        for root in search_roots:
+            for p in root.rglob("songdesc.tpl.ckd"):
+                if p.is_file():
+                    try:
+                        data = load_ckd_json(p)
+                        for component in data.get("COMPONENTS", []):
+                            if get_component_class(component) == "JD_SongDescTemplate":
+                                return component
+                    except Exception:
+                        pass
+        return None
+
+    def get_project_tags(self, folder: Path, meta: dict | None = None) -> list[str]:
+        m = meta if meta is not None else self.read_meta(folder)
+        tags = m.get("tags")
+        if not isinstance(tags, list):
+            return []
+        cleaned = []
+        for t in tags:
+            s = str(t).strip()
+            if s and s not in cleaned:
+                cleaned.append(s)
+        return cleaned
+
+    def rebuild_tag_filter(self, all_projects_info: list[dict]):
+        current_filter = self.tag_filter_combo.currentText() if hasattr(self, "tag_filter_combo") else "Все теги"
+        unique_tags = sorted({tag for info in all_projects_info for tag in info["tags"]}, key=str.lower)
+
+        self.tag_filter_combo.blockSignals(True)
+        self.tag_filter_combo.clear()
+        self.tag_filter_combo.addItem("Все теги")
+        self.tag_filter_combo.addItem("Без тегов")
+        for tag in unique_tags:
+            self.tag_filter_combo.addItem(tag)
+
+        idx = self.tag_filter_combo.findText(current_filter)
+        self.tag_filter_combo.setCurrentIndex(idx if idx >= 0 else 0)
+        self.tag_filter_combo.blockSignals(False)
+
+    def toggle_group_by_year(self, checked: bool):
+        self.settings["group_by_jdversion"] = bool(checked)
+        self.save_settings()
+        self.refresh_projects()
+
+    def refresh_projects(self, select_folder: Path | None = None):
+        current_target = select_folder or self.current_project
+
+        records = []
+        for folder in sorted(self.projects_root.iterdir(), key=lambda p: p.name.lower()):
+            if folder.is_dir() and (folder / META_FILE).exists():
+                meta = self.read_meta(folder)
+                unpacked = self.is_project_unpacked(folder, meta)
+                title = str(meta.get("name") or folder.name)
+                tags = self.get_project_tags(folder, meta)
+                song = self.read_song_description_for_folder(folder)
+                year = self.extract_jd_year(song)
+                records.append({
+                    "folder": folder,
+                    "meta": meta,
+                    "unpacked": unpacked,
+                    "title": title,
+                    "tags": tags,
+                    "year": year,
+                })
+
+        self.rebuild_tag_filter(records)
+        selected_tag_filter = self.tag_filter_combo.currentText()
+        if selected_tag_filter == "Без тегов":
+            filtered = [r for r in records if not r["tags"]]
+        elif selected_tag_filter and selected_tag_filter != "Все теги":
+            filtered = [r for r in records if selected_tag_filter in r["tags"]]
+        else:
+            filtered = records
+
+        self.project_list.blockSignals(True)
+        self.project_list.clear()
+
+        target_item: QListWidgetItem | None = None
+
+        def append_project_item(rec: dict):
+            nonlocal target_item
+            tag_suffix = f" [{' , '.join(rec['tags'])}]" if rec["tags"] else ""
+            year_suffix = f" ({rec['year']})" if not self.group_by_year_cb.isChecked() and rec["year"] != "Без года" else ""
+            label = ("🟢 " if rec["unpacked"] else "🔴 ") + rec["title"] + year_suffix + tag_suffix
+            item = QListWidgetItem(label)
+            item.setData(Qt.UserRole, str(rec["folder"]))
+            self.project_list.addItem(item)
+            if current_target and rec["folder"].resolve() == current_target.resolve():
+                target_item = item
+
+        if self.group_by_year_cb.isChecked():
+            groups: dict[str, list[dict]] = {}
+            for rec in filtered:
+                groups.setdefault(rec["year"], []).append(rec)
+
+            # Годы по убыванию (2025, 2024...), "Без года" в конце
+            sorted_years = sorted(
+                groups.keys(),
+                key=lambda y: (y == "Без года", -(int(y) if y.isdigit() else 0), y.lower()),
+            )
+            for yr in sorted_years:
+                header = QListWidgetItem(f"── {yr} ({len(groups[yr])}) ──")
+                header.setFlags(Qt.NoItemFlags)
+                header.setData(Qt.UserRole, None)
+                font = header.font()
+                font.setBold(True)
+                header.setFont(font)
+                self.project_list.addItem(header)
+                for rec in groups[yr]:
+                    append_project_item(rec)
+        else:
+            for rec in filtered:
+                append_project_item(rec)
+
+        self.project_list.blockSignals(False)
+
+        if target_item is not None:
+            self.project_list.setCurrentItem(target_item)
+            self.current_project = Path(target_item.data(Qt.UserRole))
+            self.populate_details()
+        else:
+            first_selectable = None
+            for i in range(self.project_list.count()):
+                it = self.project_list.item(i)
+                if it.data(Qt.UserRole):
+                    first_selectable = it
+                    break
+            if first_selectable is not None:
+                self.project_list.setCurrentItem(first_selectable)
+                self.current_project = Path(first_selectable.data(Qt.UserRole))
+                self.populate_details()
+            else:
+                self.current_project = None
+                self.clear_details()
+
+    def on_project_selection_changed(self):
+        selected_folders = []
+        for it in self.project_list.selectedItems():
+            raw = it.data(Qt.UserRole)
+            if raw:
+                selected_folders.append(Path(raw))
+
+        if not selected_folders:
+            self.current_project = None
+            self.clear_details()
+            return
+
+        # Если текущий проект остался в выделении — держим его, иначе берём первый выделенный
+        if self.current_project and any(p.resolve() == self.current_project.resolve() for p in selected_folders):
+            self.populate_details()
+        else:
+            self.current_project = selected_folders[0]
+            self.populate_details()
+
+    def select_project(self, item: QListWidgetItem | None, previous=None):
+        if item is None or not item.data(Qt.UserRole):
+            return
+        self.current_project = Path(item.data(Qt.UserRole))
+        self.populate_details()
+
+    def add_project_tag(self):
+        if not self.current_project:
+            QMessageBox.information(self, "Теги", "Сначала выберите проект.")
+            return
+
+        presets = ["сделано", "Не подходит", "В работе", "Проверить звук", "Готово к упаковке"]
+        meta = self.read_meta(self.current_project)
+        current_tags = self.get_project_tags(self.current_project, meta)
+        choices = [p for p in presets if p not in current_tags] + ["Свой тег…"]
+
+        choice, ok = QInputDialog.getItem(self, "Добавить тег", "Выберите или введите тег:", choices, 0, True)
+        if not ok or not choice.strip():
+            return
+
+        tag = choice.strip()
+        if tag == "Свой тег…":
+            custom, ok2 = QInputDialog.getText(self, "Новый тег", "Введите название тега:")
+            if not ok2 or not custom.strip():
+                return
+            tag = custom.strip()
+
+        if tag not in current_tags:
+            current_tags.append(tag)
+            meta["tags"] = current_tags
+            self.write_meta(self.current_project, meta)
+            self.append_log(f"Добавлен тег «{tag}» для проекта «{meta.get('name', self.current_project.name)}»")
+            self.refresh_projects(select_folder=self.current_project)
+
+    def remove_project_tag(self):
+        if not self.current_project:
+            QMessageBox.information(self, "Теги", "Сначала выберите проект.")
+            return
+
+        meta = self.read_meta(self.current_project)
+        current_tags = self.get_project_tags(self.current_project, meta)
+        if not current_tags:
+            QMessageBox.information(self, "Теги", "У этого проекта пока нет тегов.")
+            return
+
+        tag, ok = QInputDialog.getItem(self, "Убрать тег", "Выберите тег для удаления:", current_tags, 0, False)
+        if not ok or not tag:
+            return
+
+        meta["tags"] = [t for t in current_tags if t != tag]
+        self.write_meta(self.current_project, meta)
+        self.append_log(f"Удалён тег «{tag}» у проекта «{meta.get('name', self.current_project.name)}»")
+        self.refresh_projects(select_folder=self.current_project)
+
+    def delete_selected_projects(self):
+        if self._is_busy():
+            QMessageBox.information(self, "Занято", "Дождитесь завершения текущей операции.")
+            return
+
+        targets: list[Path] = []
+        for it in self.project_list.selectedItems():
+            raw = it.data(Qt.UserRole)
+            if raw:
+                p = Path(raw)
+                if p.exists() and all(p.resolve() != x.resolve() for x in targets):
+                    targets.append(p)
+
+        if not targets and self.current_project and self.current_project.exists():
+            targets.append(self.current_project)
+
+        if not targets:
+            QMessageBox.information(self, "Удаление", "Выберите один или несколько проектов для удаления.")
+            return
+
+        names = [self.read_meta(p).get("name") or p.name for p in targets]
+        if len(targets) == 1:
+            msg = f"Удалить проект «{names[0]}» и все его файлы с диска?"
+        else:
+            preview = "\n".join(f"• {n}" for n in names[:10])
+            extra = f"\n…и ещё {len(names) - 10}" if len(names) > 10 else ""
+            msg = f"Удалить выбранные проекты ({len(targets)} шт.) и все их файлы с диска?\n\n{preview}{extra}"
+
+        reply = QMessageBox.question(
+            self,
+            "Подтверждение удаления",
+            msg,
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if reply != QMessageBox.Yes:
+            return
+
+        deleted_count = 0
+        for folder in targets:
+            try:
+                if folder.resolve() == self.projects_root.resolve():
+                    continue
+                shutil.rmtree(folder)
+                self.append_log(f"Удалён проект: {folder.name}")
+                deleted_count += 1
+            except Exception as exc:
+                self.append_log(f"Ошибка удаления {folder.name}: {exc}")
+                QMessageBox.warning(self, "Ошибка удаления", f"Не удалось удалить «{folder.name}»:\n{exc}")
+
+        if self.current_project and not self.current_project.exists():
+            self.current_project = None
+
+        self.refresh_projects()
+        if deleted_count:
+            QMessageBox.information(self, "Удалено", f"Удалено проектов: {deleted_count}.")
+
+    def add_files_to_project(self):
+        if not self.current_project or self._is_busy():
+            QMessageBox.information(self, "Проект не выбран", "Сначала выберите проект.")
+            return
+
+        files, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Добавить файлы в проект",
+            str(self.current_project),
+            "Все поддерживаемые (*.webm *.mp4 *.bik *.ogg *.wav *.ckd *.ktape.ckd);;Все файлы (*)",
+        )
+        if not files:
+            return
+
+        target_dir = self.project_root_content() or (self.current_project / "extracted")
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        copied = 0
+        for raw_src in files:
+            src = Path(raw_src)
+            if not src.is_file():
+                continue
+            dest = target_dir / src.name
+            try:
+                shutil.copy2(src, dest)
+                copied += 1
+                self.append_log(f"Добавлен файл: {src.name} -> {dest.relative_to(self.current_project)}")
+            except Exception as exc:
+                self.append_log(f"Ошибка копирования {src.name}: {exc}")
+
+        if copied:
+            meta = self.read_meta(self.current_project)
+            if not meta.get("unpacked"):
+                meta["unpacked"] = True
+                self.write_meta(self.current_project, meta)
+            self.populate_details()
+            QMessageBox.information(self, "Готово", f"Добавлено файлов: {copied}.")
+    
+    
     @staticmethod
     def difficulty_name(value) -> str:
         try:
@@ -808,8 +1255,12 @@ class MainWindow(QMainWindow):
         if not self.current_project:
             self.clear_details()
             return
+        
+        
         meta = self.read_meta(self.current_project)
         self.project_title.setText(str(meta.get("name") or self.current_project.name))
+        tags = self.get_project_tags(self.current_project, meta)
+        self.project_tags_label.setText("Теги: " + (", ".join(tags) if tags else "—"))
         unpacked = self.is_project_unpacked(self.current_project, meta)
         self.status_label.setText("🟢 IPK распакован" if unpacked else "🔴 IPK не распакован")
         self.update_song_info()
@@ -847,7 +1298,10 @@ class MainWindow(QMainWindow):
                 compress_btn = QPushButton("Сжать видео")
                 compress_btn.clicked.connect(lambda checked=False, p=path: self.compress_video(p))
                 layout.addWidget(compress_btn)
-
+            if kind == "Аудио":
+                replace_audio_btn = QPushButton("Заменить песню")
+                replace_audio_btn.clicked.connect(lambda checked=False, p=path: self.replace_audio_track(p))
+                layout.addWidget(replace_audio_btn)
             if kind == "Karaoke KTape":
                 edit_btn = QPushButton("Редактор")
                 edit_btn.clicked.connect(lambda checked=False, p=path: self.open_karaoke_editor(p))
@@ -856,6 +1310,93 @@ class MainWindow(QMainWindow):
             self.files_table.setCellWidget(row, 3, actions)
         self.files_table.resizeRowsToContents()
 
+
+    def replace_audio_track(self, target_audio_path: Path):
+        if self._is_busy():
+            QMessageBox.information(self, "Занято", "Дождитесь завершения текущей операции.")
+            return
+        if not target_audio_path.exists():
+            QMessageBox.warning(self, "Файл не найден", str(target_audio_path))
+            return
+
+        ffmpeg_bin = str(self.settings.get("ffmpeg") or "ffmpeg").strip() or "ffmpeg"
+        if Path(ffmpeg_bin).parent != Path(".") and not Path(ffmpeg_bin).is_file():
+            QMessageBox.warning(self, "FFmpeg не найден", "Укажите путь к ffmpeg.exe в Настройках.")
+            return
+        if Path(ffmpeg_bin).parent == Path(".") and shutil.which(ffmpeg_bin) is None:
+            QMessageBox.warning(self, "FFmpeg не найден", "FFmpeg не найден в PATH.")
+            return
+
+        chosen, _ = QFileDialog.getOpenFileName(
+            self,
+            "Выбрать новую песню для замены",
+            str(self.current_project or target_audio_path.parent),
+            "Аудиофайлы (*.mp3 *.wav *.ogg *.flac *.m4a *.aac);;Все файлы (*)",
+        )
+        if not chosen:
+            return
+
+        new_track = Path(chosen)
+        final_ogg = target_audio_path.with_suffix(".ogg")
+        temp_ogg = final_ogg.with_name(f"{final_ogg.stem}.__tmp_replace.ogg")
+        if temp_ogg.exists():
+            try:
+                temp_ogg.unlink()
+            except OSError:
+                pass
+
+        cmd = [
+            ffmpeg_bin,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(new_track),
+            "-vn",
+            "-c:a",
+            "libvorbis",
+            "-b:a",
+            "128k",
+            str(temp_ogg),
+        ]
+
+        old_size = target_audio_path.stat().st_size
+        project_dir = self.current_project
+        self.append_log(f"Замена аудио {target_audio_path.name} на {new_track.name} (OGG Vorbis 128k)...")
+
+        def on_done(ok: bool, msg: str):
+            if not ok or not temp_ogg.exists() or temp_ogg.stat().st_size == 0:
+                if temp_ogg.exists():
+                    try:
+                        temp_ogg.unlink()
+                    except OSError:
+                        pass
+                self.append_log(f"Ошибка замены аудио: {msg}")
+                QMessageBox.critical(self, "Ошибка FFmpeg", f"Не удалось перекодировать аудио в OGG 128k.\n{msg}")
+                return
+
+            try:
+                if target_audio_path.exists():
+                    target_audio_path.unlink()
+                if final_ogg.exists():
+                    final_ogg.unlink()
+                temp_ogg.rename(final_ogg)
+                new_size = final_ogg.stat().st_size
+                log_line = (
+                    f"Аудио заменено: {final_ogg.name} (128k OGG) | "
+                    f"{format_mb(old_size)} -> {format_mb(new_size)}"
+                )
+                self.append_log(log_line)
+                if project_dir and self.current_project and project_dir.resolve() == self.current_project.resolve():
+                    self.populate_details()
+                QMessageBox.information(self, "Готово", log_line)
+            except Exception as exc:
+                QMessageBox.critical(self, "Ошибка сохранения файла", str(exc))
+
+        self._start_worker(cmd, cwd=final_ogg.parent, on_finished=on_done)
+
+    
     def compress_video(self, video_path: Path):
         if self._is_busy():
             QMessageBox.information(self, "Занято", "Дождитесь завершения текущей операции.")
@@ -1066,7 +1607,6 @@ class MainWindow(QMainWindow):
         musictrack = next((p for k, p in files if k == "Musictrack"), None)
         video = next((p for k, p in files if k == "Видео"), None)
         audio = next((p for k, p in files if k == "Аудио"), None)
-
         if not musictrack:
             p, _ = QFileDialog.getOpenFileName(
                 self, "Выбрать *_musictrack.tpl.ckd", str(self.current_project), "CKD files (*.ckd);;All files (*)"
@@ -1100,6 +1640,7 @@ class MainWindow(QMainWindow):
         self._set_busy(True)
 
         from premiere_prep import prepare_for_premiere
+        encoder_mode = str(self.settings.get("encoder_mode") or "cpu")
 
         class PremiereWorker(QThread):
             log_line = Signal(str)
@@ -1113,6 +1654,7 @@ class MainWindow(QMainWindow):
                     musictrack_path=musictrack,
                     video_path=video,
                     audio_path=audio,
+                    encoder_mode=encoder_mode,
                     log_fn=self.log_line.emit,
                 )
                 self.done.emit(True, str(jsx_path))
