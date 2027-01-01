@@ -1306,10 +1306,24 @@ class MainWindow(QMainWindow):
                 edit_btn = QPushButton("Редактор")
                 edit_btn.clicked.connect(lambda checked=False, p=path: self.open_karaoke_editor(p))
                 layout.addWidget(edit_btn)
+            if kind == "Musictrack":
+                edit_markers_btn = QPushButton("Маркеры…")
+                edit_markers_btn.clicked.connect(lambda checked=False, p=path: self.open_marker_editor(p))
+                layout.addWidget(edit_markers_btn)
 
             self.files_table.setCellWidget(row, 3, actions)
         self.files_table.resizeRowsToContents()
+    
+    
+    def open_marker_editor(self, musictrack_path: Path):
+        from musictrack_marker_editor import MusicTrackMarkerEditor
 
+        if not hasattr(self, "_marker_editors"):
+            self._marker_editors = []
+        dlg = MusicTrackMarkerEditor(initial_file=musictrack_path)
+        dlg.setAttribute(Qt.WA_DeleteOnClose, True)
+        self._marker_editors.append(dlg)
+        dlg.show()
 
     def replace_audio_track(self, target_audio_path: Path):
         if self._is_busy():

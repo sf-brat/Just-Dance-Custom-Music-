@@ -65,7 +65,7 @@ header{padding:40px 0 8px}
 .sub b{color:var(--signal);font-weight:600}
 .sub i{color:var(--neon);font-style:normal;font-weight:600}
 
-/* ---------- cache bar ---------- */
+/* ---------- cache bar & settings ---------- */
 .cachebar{
   margin-top:20px;background:var(--surface);border:1px solid var(--border);
   border-radius:var(--r-md);padding:12px 16px;
@@ -74,6 +74,39 @@ header{padding:40px 0 8px}
 .cachebar__info{font-family:var(--mono);font-size:12px;color:var(--muted)}
 .cachebar__info b{color:var(--text);font-weight:700}
 .cachebar__actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.settings-panel{
+  margin-top:12px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:18px 20px;
+}
+.settings-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.settings-head h3{font-size:15px;font-weight:700}
+.settings-sum{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.settings-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;
+}
+.setting-card{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:12px;display:flex;flex-direction:column;gap:6px;
+}
+.setting-card label{
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+  display:flex;justify-content:space-between;gap:8px;
+}
+.setting-card label b{color:var(--text)}
+.setting-card input[type="range"]{accent-color:var(--signal);cursor:pointer;width:100%}
+.setting-card input[type="number"]{
+  font-family:var(--mono);font-size:12px;color:var(--text);
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--r-xs);
+  padding:5px 8px;width:100%;
+}
+.settings-foot{
+  margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+}
+.settings-note{font-family:var(--mono);font-size:11px;color:var(--faint)}
 
 .btn{
   font-family:var(--mono);font-size:12px;color:var(--text);
@@ -112,9 +145,9 @@ header{padding:40px 0 8px}
 .drop.over--b{border-color:var(--neon);background:var(--neon-dim);color:var(--neon)}
 .drop kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--border);border-radius:4px;padding:1px 6px;color:var(--muted)}
 
-.tracks{display:flex;flex-direction:column;overflow-y:auto;height:420px}
+.tracks{display:flex;flex-direction:column;overflow-y:auto;height:460px}
 .track{
-  display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+  display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;
   padding:10px 18px;border-top:1px solid var(--border);
   transition:background .2s var(--ease);
 }
@@ -122,7 +155,7 @@ header{padding:40px 0 8px}
 .track__play{
   width:34px;height:34px;border-radius:50%;border:1px solid var(--border);
   background:transparent;color:var(--muted);display:grid;place-items:center;flex:none;
-  cursor:pointer;transition:color .15s,border-color .15s,box-shadow .2s var(--ease);
+  cursor:pointer;margin-top:2px;transition:color .15s,border-color .15s,box-shadow .2s var(--ease);
 }
 .track__play:disabled{opacity:.35;cursor:default}
 .track__play:hover:not(:disabled){color:var(--text);border-color:var(--muted)}
@@ -136,6 +169,22 @@ header{padding:40px 0 8px}
   font-size:10px;padding:1px 6px;border-radius:99px;
   border:1px solid var(--border);color:var(--good);background:rgba(95,168,199,.1);
 }
+.trim-bar{
+  margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+}
+.trim-input{
+  width:58px;font-family:var(--mono);font-size:11px;color:var(--text);
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--r-xs);
+  padding:2px 5px;text-align:center;
+}
+.trim-input:focus{outline:none;border-color:var(--signal)}
+.trim-btn{
+  font-family:var(--mono);font-size:10px;color:var(--muted);
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--r-xs);
+  padding:2px 6px;cursor:pointer;
+}
+.trim-btn:hover{color:var(--text);border-color:var(--muted)}
 .spark{display:block;margin-top:6px;width:100%;height:24px;opacity:.9}
 .track__rm{
   border:none;background:transparent;color:var(--faint);font-size:16px;line-height:1;
@@ -170,10 +219,7 @@ header{padding:40px 0 8px}
 .filter-group--range{min-width:180px}
 .range-row{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--text)}
 .range-row input[type="range"]{flex:1;accent-color:var(--neon);cursor:pointer}
-.filter-summary{
-  margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);
-  align-self:center;
-}
+.filter-summary{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);align-self:center}
 
 .mscroll{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
 table{border-collapse:collapse;width:100%;min-width:560px}
@@ -203,7 +249,6 @@ td{border-top:1px solid var(--border)}
 .cell.best{outline:1px solid var(--c);outline-offset:-1px}
 .cell.sel{outline:2px solid var(--text);outline-offset:-2px}
 .cell.dimmed{opacity:.18}
-.cell.hidden-match{visibility:hidden}
 .legend{display:flex;gap:18px;margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--faint);flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;font-style:normal}
 
@@ -251,10 +296,7 @@ footer b{color:var(--muted);font-weight:400}
 .hidden{display:none!important}
 
 /* ---------- view switcher & top list ---------- */
-.view-bar{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  margin-bottom:12px;flex-wrap:wrap;
-}
+.view-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
 .view-tabs{display:flex;gap:6px}
 .top-list{
   display:flex;flex-direction:column;gap:8px;
@@ -279,10 +321,7 @@ footer b{color:var(--muted);font-weight:400}
 .top-pair{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-pair .na{color:var(--signal)}
 .top-pair .nb{color:var(--neon)}
-.top-meta{
-  font-family:var(--mono);font-size:11px;color:var(--muted);
-  margin-top:3px;display:flex;gap:12px;flex-wrap:wrap;
-}
+.top-meta{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:12px;flex-wrap:wrap}
 .top-badge{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap}
 @media (max-width:700px){
   .top-item{grid-template-columns:64px 1fr}
@@ -299,13 +338,14 @@ footer b{color:var(--muted);font-weight:400}
     </div>
     <p class="sub">
       Слева — <b>оригинальные песни</b> (к ним привязана хореография), справа — <i>ваши треки</i>, которыми хотите их заменить. <br>
-      Результаты анализа сохраняются в локальном кэше браузера и могут быть экспортированы в JSON-базу для переноса на другой ПК.
+      Границы звучания и веса сравнения настраиваются вручную; кэш хранит характеристики треков в IndexedDB и JSON.
     </p>
   </header>
 
   <div class="cachebar">
     <div class="cachebar__info" id="cacheInfo">Кэш: загрузка…</div>
     <div class="cachebar__actions">
+      <button class="btn" id="toggleSettingsBtn" type="button">Настройки сравнения</button>
       <button class="btn btn--signal" id="restoreOrigBtn" type="button">Загрузить оригиналы из кэша</button>
       <button class="btn btn--neon" id="restoreCandBtn" type="button">Загрузить кандидатов из кэша</button>
       <button class="btn" id="exportCacheBtn" type="button">Экспорт базы (.json)</button>
@@ -314,6 +354,56 @@ footer b{color:var(--muted);font-weight:400}
       <input type="file" id="importCacheFile" accept=".json,application/json" hidden>
     </div>
   </div>
+
+  <section class="settings-panel hidden" id="settingsPanel">
+    <div class="settings-head">
+      <h3>Настройки весов и длительности</h3>
+      <div class="settings-sum" id="weightSumLabel">Сумма весов: 100%</div>
+    </div>
+    <div class="settings-grid">
+      <div class="setting-card">
+        <label for="wBpm"><span>BPM (темп)</span><b id="vBpm">35%</b></label>
+        <input type="range" id="wBpm" min="0" max="80" step="1" value="35">
+      </div>
+      <div class="setting-card">
+        <label for="wEnergy"><span>Структура энергетики</span><b id="vEnergy">20%</b></label>
+        <input type="range" id="wEnergy" min="0" max="80" step="1" value="20">
+      </div>
+      <div class="setting-card">
+        <label for="wDyn"><span>Контраст куплет/припев</span><b id="vDyn">10%</b></label>
+        <input type="range" id="wDyn" min="0" max="60" step="1" value="10">
+      </div>
+      <div class="setting-card">
+        <label for="wKey"><span>Тональность</span><b id="vKey">15%</b></label>
+        <input type="range" id="wKey" min="0" max="60" step="1" value="15">
+      </div>
+      <div class="setting-card">
+        <label for="wBright"><span>Яркость (центроид)</span><b id="vBright">10%</b></label>
+        <input type="range" id="wBright" min="0" max="60" step="1" value="10">
+      </div>
+      <div class="setting-card">
+        <label for="wDur"><span>Длительность</span><b id="vDur">10%</b></label>
+        <input type="range" id="wDur" min="0" max="60" step="1" value="10">
+      </div>
+      <div class="setting-card">
+        <label for="shortGrace"><span>Допуск «короче оригинала», с</span><b id="vShortGrace">3.5 с</b></label>
+        <input type="number" id="shortGrace" min="0" max="30" step="0.5" value="3.5">
+      </div>
+      <div class="setting-card">
+        <label for="shortPenalty"><span>Штраф за укорочение (0–0.8)</span><b id="vShortPenalty">0.45</b></label>
+        <input type="number" id="shortPenalty" min="0" max="0.8" step="0.05" value="0.45">
+      </div>
+    </div>
+    <div class="settings-foot">
+      <div class="settings-note">
+        Если кандидат короче оригинала сильнее допуска, балл за длительность обнуляется и добавляется штраф к итогу.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="normWeightsBtn" type="button">Нормализовать в 100%</button>
+        <button class="btn btn--danger" id="resetSettingsBtn" type="button">Сбросить настройки</button>
+      </div>
+    </div>
+  </section>
 
   <div class="columns">
     <section class="col col--a">
@@ -349,7 +439,7 @@ footer b{color:var(--muted);font-weight:400}
     </section>
   </div>
 
- <section class="matrix hidden" id="matrixSec">
+  <section class="matrix hidden" id="matrixSec">
     <div class="view-bar">
       <div class="section-label" style="margin-bottom:0;flex:1">01 / Подбор совпадений</div>
       <div class="view-tabs">
@@ -363,7 +453,6 @@ footer b{color:var(--muted);font-weight:400}
         <label for="fSearch">Поиск по названию</label>
         <input type="text" id="fSearch" placeholder="оригинал или кандидат…">
       </div>
-
       <div class="filter-group filter-group--range" id="minScoreGroup">
         <label for="fMinScore">Мин. совпадение</label>
         <div class="range-row">
@@ -371,7 +460,6 @@ footer b{color:var(--muted);font-weight:400}
           <span id="fMinScoreVal">0+</span>
         </div>
       </div>
-
       <div class="filter-group">
         <label for="fBpm">Совпадение темпа (BPM)</label>
         <select id="fBpm">
@@ -381,7 +469,6 @@ footer b{color:var(--muted);font-weight:400}
           <option value="half_double">Точный или 0.5x / 2x темп</option>
         </select>
       </div>
-
       <div class="filter-group">
         <label for="fSort">Сортировка</label>
         <select id="fSort">
@@ -394,17 +481,14 @@ footer b{color:var(--muted);font-weight:400}
           <option value="default">Исходный порядок</option>
         </select>
       </div>
-
       <div class="filter-group" style="justify-content:flex-end">
-        <label> </label>
+        <label>&nbsp;</label>
         <button class="btn" id="fQuick80" type="button">80+ и темп ≤ 8 BPM</button>
       </div>
-
       <div class="filter-group" style="justify-content:flex-end">
-        <label> </label>
+        <label>&nbsp;</label>
         <button class="btn" id="fReset" type="button">Сбросить фильтры</button>
       </div>
-
       <div class="filter-summary" id="filterSummary"></div>
     </div>
 
@@ -422,7 +506,7 @@ footer b{color:var(--muted);font-weight:400}
       <div class="top-list" id="topList"></div>
     </div>
   </section>
- 
+
   <section class="detail hidden" id="detailSec">
     <div class="section-label">02 / Разбор пары</div>
     <div class="detail__title">
@@ -445,14 +529,40 @@ footer b{color:var(--muted);font-weight:400}
 
   <footer>
     <b>Как это работает:</b> BPM — автокорреляция спектрального потока; тональность — хрома-профиль по Крумханслу;
-    форма энергетики — корреляция RMS-огибающих (структура куплет/припев); яркость — спектральный центроид.
-    Кэш хранит только числовые характеристики треков в IndexedDB и JSON — без аудиофайлов, поэтому весит копейки и легко переносится между ПК.
+    форма энергетики — корреляция RMS-огибающих (по обрезанному фрагменту); яркость — спектральный центроид.
   </footer>
 </div>
 <script>
-/* JD Legacy — подбор треков под хореографию + кэш и фильтры */
-
 'use strict';
+
+// ============================== Настройки ==============================
+
+const SETTINGS_KEY = 'jd_legacy_compare_settings_v1';
+const DEFAULT_SETTINGS = {
+  weights: { bpm: 35, energy: 20, dyn: 10, key: 15, bright: 10, dur: 10 },
+  shortGrace: 3.5,     // секунд: если кандидат короче оригинала сильнее этого — сильный штраф
+  shortPenalty: 0.45,  // доля штрафа к итоговому баллу при сильном укорочении
+};
+
+function loadSettings() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    if (!raw) return structuredClone(DEFAULT_SETTINGS);
+    return {
+      weights: { ...DEFAULT_SETTINGS.weights, ...(raw.weights || {}) },
+      shortGrace: Number.isFinite(+raw.shortGrace) ? Math.max(0, +raw.shortGrace) : DEFAULT_SETTINGS.shortGrace,
+      shortPenalty: Number.isFinite(+raw.shortPenalty) ? Math.min(0.8, Math.max(0, +raw.shortPenalty)) : DEFAULT_SETTINGS.shortPenalty,
+    };
+  } catch (_) {
+    return structuredClone(DEFAULT_SETTINGS);
+  }
+}
+
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+}
+
+let settings = loadSettings();
 
 // ============================== DSP ядро ==============================
 
@@ -497,10 +607,9 @@ function hann(n) {
 
 function mixdownResample(buffer, targetRate) {
   const ch = buffer.numberOfChannels;
-  const src = buffer.getChannelData(0);
   const len = buffer.length;
   const mono = new Float32Array(len);
-  if (ch === 1) mono.set(src);
+  if (ch === 1) mono.set(buffer.getChannelData(0));
   else {
     for (let c = 0; c < ch; c++) {
       const d = buffer.getChannelData(c);
@@ -519,6 +628,31 @@ function mixdownResample(buffer, targetRate) {
     out[i] = mono[i0] * (1 - f) + (mono[Math.min(i0 + 1, len - 1)]) * f;
   }
   return out;
+}
+
+function detectBounds(samples, sr, duration) {
+  if (!samples || !samples.length || duration <= 0) return { trimStart: 0, trimEnd: duration || 0 };
+  const win = Math.max(1, Math.floor(sr * 0.25));
+  const rms = [];
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += win) {
+    let s = 0, c = 0;
+    for (let j = i; j < Math.min(samples.length, i + win); j += 4) {
+      const v = samples[j];
+      s += v * v; c++;
+    }
+    const r = Math.sqrt(s / Math.max(1, c));
+    rms.push(r);
+    if (r > peak) peak = r;
+  }
+  if (peak <= 1e-6) return { trimStart: 0, trimEnd: duration };
+  const thresh = peak * 0.035;
+  let first = 0, last = rms.length - 1;
+  while (first < rms.length && rms[first] < thresh) first++;
+  while (last > first && rms[last] < thresh) last--;
+  const trimStart = Math.max(0, +(Math.max(0, first - 1) * 0.25).toFixed(1));
+  const trimEnd = Math.min(duration, +Math.max(trimStart + 1, (last + 2) * 0.25).toFixed(1));
+  return { trimStart, trimEnd };
 }
 
 function spectrogram(samples, sr, win = 1024, hop = 512) {
@@ -578,8 +712,7 @@ function estimateBPM(spec) {
   let bpm = 60 * fps / lagF;
   while (bpm < 80) bpm *= 2;
   while (bpm > 180) bpm /= 2;
-  const conf = Math.min(1, bestVal / (ac[minLag] || bestVal));
-  return { bpm: Math.round(bpm * 10) / 10, confidence: conf };
+  return { bpm: Math.round(bpm * 10) / 10 };
 }
 
 const K_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
@@ -591,7 +724,6 @@ function estimateKey(spec) {
   if (frames < 20) return null;
   const chroma = new Float64Array(12);
   const step = Math.max(1, Math.floor(frames / 400));
-  let used = 0;
   for (let f = 0; f < frames; f += step) {
     const m = mags[f];
     for (let b = 1; b < m.length; b++) {
@@ -603,12 +735,9 @@ function estimateKey(spec) {
       const pc = ((Math.round(midi) % 12) + 12) % 12;
       chroma[pc] += mag;
     }
-    used++;
   }
-  if (!used) return null;
   const sum = chroma.reduce((a, v) => a + v, 0) || 1;
   for (let i = 0; i < 12; i++) chroma[i] /= sum;
-
   const corr = (profile, shift) => {
     const mx = 1 / 12, my = profile.reduce((a, v) => a + v, 0) / 12;
     let num = 0, dx = 0, dy = 0;
@@ -619,7 +748,6 @@ function estimateKey(spec) {
     }
     return num / (Math.sqrt(dx * dy) || 1);
   };
-
   let best = { score: -2, root: 0, mode: 'major' };
   for (let r = 0; r < 12; r++) {
     const cMaj = corr(K_MAJOR, r);
@@ -627,30 +755,31 @@ function estimateKey(spec) {
     const cMin = corr(K_MINOR, r);
     if (cMin > best.score) best = { score: cMin, root: r, mode: 'minor' };
   }
-  return {
-    root: best.root,
-    mode: best.mode,
-    label: NOTE_NAMES[best.root] + (best.mode === 'minor' ? 'm' : ''),
-    confidence: Math.max(0, Math.min(1, best.score)),
-  };
+  return { root: best.root, mode: best.mode, label: NOTE_NAMES[best.root] + (best.mode === 'minor' ? 'm' : '') };
 }
 
-function energyCurve(samples, sr, n = 100) {
+function energyCurve(samples, n = 100) {
   const seg = Math.max(1, Math.floor(samples.length / n));
   const curve = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    let s = 0;
+    let s = 0, c = 0;
     const off = i * seg;
-    for (let j = 0; j < seg; j += 16) {
+    for (let j = 0; j < seg && off + j < samples.length; j += 16) {
       const v = samples[off + j] || 0;
-      s += v * v;
+      s += v * v; c++;
     }
-    curve[i] = Math.sqrt(s / Math.ceil(seg / 16));
+    curve[i] = Math.sqrt(s / Math.max(1, c));
   }
   let mx = 0;
   for (let i = 0; i < n; i++) if (curve[i] > mx) mx = curve[i];
   if (mx > 0) for (let i = 0; i < n; i++) curve[i] /= mx;
   return Array.from(curve);
+}
+
+function calcDyn(curve) {
+  if (!curve || !curve.length) return 0;
+  const sorted = [...curve].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length * 0.9)] - sorted[Math.floor(sorted.length * 0.2)];
 }
 
 function spectralFeatures(spec) {
@@ -665,10 +794,25 @@ function spectralFeatures(spec) {
       if (hz < 4000) total += w;
     }
   }
-  return {
-    centroid: cW ? Math.round(cSum / cW) : 0,
-    lowRatio: total ? low / total : 0,
-  };
+  return { centroid: cW ? Math.round(cSum / cW) : 0, lowRatio: total ? low / total : 0 };
+}
+
+function sliceCurve(curve, rawDuration, trimStart, trimEnd) {
+  if (!curve || !curve.length || rawDuration <= 0) return curve || [];
+  const s = Math.max(0, Math.min(rawDuration, trimStart || 0));
+  const e = Math.max(s + 0.5, Math.min(rawDuration, trimEnd || rawDuration));
+  const i0 = Math.floor((s / rawDuration) * curve.length);
+  const i1 = Math.max(i0 + 1, Math.ceil((e / rawDuration) * curve.length));
+  const part = curve.slice(i0, i1);
+  const mx = Math.max(...part, 1e-9);
+  const norm = part.map(v => v / mx);
+  const out = [];
+  for (let i = 0; i < 100; i++) {
+    const pos = (i / 99) * (norm.length - 1);
+    const a = Math.floor(pos), b = Math.min(norm.length - 1, a + 1);
+    out.push(norm[a] * (1 - (pos - a)) + norm[b] * (pos - a));
+  }
+  return out;
 }
 
 function analyzeBuffer(buffer) {
@@ -678,23 +822,54 @@ function analyzeBuffer(buffer) {
   const bpm = estimateBPM(spec);
   const key = estimateKey(spec);
   const sf = spectralFeatures(spec);
-  const curve = energyCurve(samples, TARGET);
-  const sorted = [...curve].sort((a, b) => a - b);
-  const p90 = sorted[Math.floor(sorted.length * 0.9)];
-  const p20 = sorted[Math.floor(sorted.length * 0.2)];
+  const fullCurve = energyCurve(samples, 100);
+  const bounds = detectBounds(samples, TARGET, buffer.duration);
+  const activeCurve = sliceCurve(fullCurve, buffer.duration, bounds.trimStart, bounds.trimEnd);
   return {
     duration: buffer.duration,
+    rawDuration: buffer.duration,
+    trimStart: bounds.trimStart,
+    trimEnd: bounds.trimEnd,
     bpm: bpm ? bpm.bpm : null,
-    bpmConf: bpm ? bpm.confidence : 0,
     key: key ? key.label : '—',
     keyRoot: key ? key.root : -1,
     keyMode: key ? key.mode : null,
-    keyConf: key ? key.confidence : 0,
     centroid: sf.centroid,
     lowRatio: sf.lowRatio,
-    curve,
-    dyn: p90 - p20,
+    fullCurve,
+    curve: activeCurve,
+    dyn: calcDyn(activeCurve),
   };
+}
+
+function effectiveDuration(feat) {
+  const raw = feat.rawDuration ?? feat.duration ?? 0;
+  const s = feat.trimStart ?? 0;
+  const e = feat.trimEnd ?? raw;
+  return Math.max(1, e - s);
+}
+
+function applyTrimToTrack(track, newStart, newEnd) {
+  const feat = track.feat;
+  if (!feat) return;
+  const raw = feat.rawDuration ?? feat.duration ?? 0;
+  const s = Math.max(0, Math.min(Math.max(0, raw - 1), newStart));
+  const e = Math.max(s + 1, Math.min(raw, newEnd));
+  feat.trimStart = +s.toFixed(1);
+  feat.trimEnd = +e.toFixed(1);
+  feat.duration = +(e - s).toFixed(1);
+
+  if (track.buffer) {
+    const TARGET = 11025;
+    const samples = mixdownResample(track.buffer, TARGET);
+    const i0 = Math.floor(feat.trimStart * TARGET);
+    const i1 = Math.min(samples.length, Math.ceil(feat.trimEnd * TARGET));
+    const slice = samples.subarray(i0, Math.max(i0 + 1, i1));
+    feat.curve = energyCurve(slice, 100);
+  } else if (feat.fullCurve) {
+    feat.curve = sliceCurve(feat.fullCurve, raw, feat.trimStart, feat.trimEnd);
+  }
+  feat.dyn = calcDyn(feat.curve);
 }
 
 // ============================== Сходство ==============================
@@ -717,19 +892,14 @@ function pearson(a, b) {
 function bpmScore(a, b) {
   if (a == null || b == null) return { s: 0.5, d: null, harmonicDiff: null };
   const direct = Math.abs(a - b);
-  const halfDiff = Math.abs(a - b * 2);
-  const doubleDiff = Math.abs(a * 2 - b);
-  const harmonicDiff = Math.min(direct, halfDiff, doubleDiff);
+  const harmonicDiff = Math.min(direct, Math.abs(a - b * 2), Math.abs(a * 2 - b));
   const effective = harmonicDiff === direct ? direct : harmonicDiff * 1.5;
   return { s: Math.exp(-((effective / 6) ** 2)), d: direct, harmonicDiff };
 }
 
 function keyScore(A, B) {
   if (A.keyRoot < 0 || B.keyRoot < 0) return 0.5;
-  const dist = Math.min(
-    (A.keyRoot - B.keyRoot + 12) % 12,
-    (B.keyRoot - A.keyRoot + 12) % 12
-  );
+  const dist = Math.min((A.keyRoot - B.keyRoot + 12) % 12, (B.keyRoot - A.keyRoot + 12) % 12);
   if (dist === 0) return A.keyMode === B.keyMode ? 1 : 0.82;
   if (dist === 3 && A.keyMode !== B.keyMode) return 0.85;
   if (dist === 5 || dist === 7) return 0.7;
@@ -737,22 +907,59 @@ function keyScore(A, B) {
   return 0.35;
 }
 
+function durationScore(A, B) {
+  const durA = effectiveDuration(A);
+  const durB = effectiveDuration(B);
+  const signedDiff = durB - durA; // < 0 => кандидат короче оригинала
+  const shortBy = Math.max(0, -signedDiff);
+  const grace = settings.shortGrace;
+
+  let score;
+  let tooShort = false;
+  if (shortBy > grace) {
+    tooShort = true;
+    const excess = shortBy - grace;
+    score = Math.exp(-((excess / 8) ** 2)) * 0.15;
+  } else {
+    score = Math.exp(-((Math.abs(signedDiff) / 20) ** 2));
+  }
+  return { score, durA, durB, signedDiff, shortBy, tooShort };
+}
+
 function similarity(A, B) {
+  const w = settings.weights;
+  const wSum = (w.bpm + w.energy + w.dyn + w.key + w.bright + w.dur) || 100;
+
   const bpm = bpmScore(A.bpm, B.bpm);
   const corr = pearson(A.curve, B.curve);
   const energyS = Math.max(0, (corr + 1) / 2);
+  const dynMax = Math.max(A.dyn || 0, B.dyn || 0, 1e-6);
+  const dynS = 1 - Math.min(1, Math.abs((A.dyn || 0) - (B.dyn || 0)) / dynMax);
+  const keyS = keyScore(A, B);
   const cMax = Math.max(A.centroid, B.centroid, 1);
   const brightS = 1 - Math.min(1, Math.abs(A.centroid - B.centroid) / cMax);
-  const durD = Math.abs(A.duration - B.duration);
-  const durS = Math.exp(-((durD / 20) ** 2));
-  const keyS = keyScore(A, B);
-  const score = 100 * (0.40 * bpm.s + 0.25 * energyS + 0.15 * keyS + 0.10 * brightS + 0.10 * durS);
+  const dur = durationScore(A, B);
+
+  let raw = (
+    w.bpm * bpm.s +
+    w.energy * energyS +
+    w.dyn * dynS +
+    w.key * keyS +
+    w.bright * brightS +
+    w.dur * dur.score
+  ) / wSum;
+
+  if (dur.tooShort) {
+    const excessFactor = Math.min(1, (dur.shortBy - settings.shortGrace) / 20);
+    raw *= (1 - settings.shortPenalty * (0.5 + 0.5 * excessFactor));
+  }
+
   return {
-    score: Math.round(score),
-    parts: { bpm: bpm.s, energy: energyS, key: keyS, bright: brightS, dur: durS },
+    score: Math.round(Math.max(0, Math.min(100, raw * 100))),
+    parts: { bpm: bpm.s, energy: energyS, dyn: dynS, key: keyS, bright: brightS, dur: dur.score },
     bpmDiff: bpm.d,
     harmonicDiff: bpm.harmonicDiff,
-    durDiff: durD,
+    durInfo: dur,
     curveCorr: corr,
   };
 }
@@ -761,7 +968,7 @@ function similarity(A, B) {
 
 const DB_NAME = 'jd_legacy_track_cache_v1';
 const STORE_NAME = 'tracks';
-const cacheMap = new Map(); // cacheKey -> record
+const cacheMap = new Map();
 
 function makeCacheKey(name, duration) {
   const normName = String(name || '').trim().toLowerCase();
@@ -774,9 +981,7 @@ function openDB() {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'cacheKey' });
-      }
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'cacheKey' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -787,24 +992,17 @@ async function idbLoadAll() {
   try {
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.getAll();
+      const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
       req.onsuccess = () => {
         cacheMap.clear();
         for (const rec of req.result || []) {
-          if (rec && rec.cacheKey && rec.feat) {
-            cacheMap.set(rec.cacheKey, rec);
-          }
+          if (rec && rec.cacheKey && rec.feat) cacheMap.set(rec.cacheKey, rec);
         }
         resolve(cacheMap.size);
       };
       req.onerror = () => reject(req.error);
     });
-  } catch (e) {
-    console.warn('IndexedDB unavailable:', e);
-    return 0;
-  }
+  } catch (_) { return 0; }
 }
 
 async function idbPut(record) {
@@ -835,11 +1033,7 @@ async function idbClear() {
   } catch (_) {}
 }
 
-function findCachedRecord(name, duration = null) {
-  if (typeof duration === 'number' && !Number.isNaN(duration)) {
-    const exact = cacheMap.get(makeCacheKey(name, duration));
-    if (exact) return exact;
-  }
+function findCachedRecord(name) {
   const norm = String(name || '').trim().toLowerCase();
   for (const rec of cacheMap.values()) {
     if (String(rec.name || '').trim().toLowerCase() === norm) return rec;
@@ -848,21 +1042,20 @@ function findCachedRecord(name, duration = null) {
 }
 
 function updateCacheInfo() {
-  const total = cacheMap.size;
   let origCount = 0, candCount = 0;
   for (const rec of cacheMap.values()) {
-    if (rec.side === 'A') origCount++;
-    else if (rec.side === 'B') candCount++;
+    if (rec.side === 'B') candCount++; else origCount++;
   }
   document.getElementById('cacheInfo').innerHTML =
-    `Кэш треков: <b>${total}</b> (оригиналов: <b>${origCount}</b> · кандидатов: <b>${candCount}</b>)`;
+    `Кэш треков: <b>${cacheMap.size}</b> (оригиналов: <b>${origCount}</b> · кандидатов: <b>${candCount}</b>)`;
 }
 
 function exportCacheJson() {
   const payload = {
     app: 'JD Legacy Track Cache',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
+    settings,
     tracks: Array.from(cacheMap.values()),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -876,75 +1069,61 @@ function exportCacheJson() {
 
 async function importCacheJson(file) {
   try {
-    const text = await file.text();
-    const parsed = JSON.parse(text);
+    const parsed = JSON.parse(await file.text());
     const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.tracks) ? parsed.tracks : []);
     let added = 0;
     for (const rec of list) {
       if (!rec || !rec.name || !rec.feat) continue;
-      const cacheKey = rec.cacheKey || makeCacheKey(rec.name, rec.feat.duration);
+      const rawDur = rec.feat.rawDuration ?? rec.feat.duration;
       const clean = {
-        cacheKey,
+        cacheKey: rec.cacheKey || makeCacheKey(rec.name, rawDur),
         name: String(rec.name),
         fileName: rec.fileName || String(rec.name),
         side: rec.side === 'B' ? 'B' : 'A',
-        feat: rec.feat,
+        feat: {
+          ...rec.feat,
+          rawDuration: rawDur,
+          trimStart: rec.feat.trimStart ?? 0,
+          trimEnd: rec.feat.trimEnd ?? rawDur,
+          fullCurve: rec.feat.fullCurve || rec.feat.curve,
+        },
         cachedAt: rec.cachedAt || new Date().toISOString(),
       };
       await idbPut(clean);
       added++;
     }
-    updateCacheInfo();
     alert(`Импортировано записей в кэш: ${added}`);
-  } catch (e) {
-    alert('Ошибка импорта JSON: ' + e.message);
-  }
+  } catch (e) { alert('Ошибка импорта JSON: ' + e.message); }
 }
 
 function restoreSideFromCache(side) {
   const arr = state[side];
-  const existingKeys = new Set(arr.map(t => makeCacheKey(t.name, t.feat ? t.feat.duration : null)));
+  const existing = new Set(arr.map(t => t.name.toLowerCase()));
   let added = 0;
-
   for (const rec of cacheMap.values()) {
-    if (rec.side !== side) continue;
-    const key = rec.cacheKey || makeCacheKey(rec.name, rec.feat.duration);
-    if (existingKeys.has(key)) continue;
+    if (rec.side !== side || existing.has(rec.name.toLowerCase())) continue;
     arr.push({
       id: Math.random().toString(36).slice(2),
       name: rec.name,
       fileName: rec.fileName || rec.name,
       file: null,
       buffer: null,
-      feat: rec.feat,
+      feat: structuredClone(rec.feat),
       status: 'ready',
       fromCache: true,
     });
-    existingKeys.add(key);
+    existing.add(rec.name.toLowerCase());
     added++;
   }
-
-  if (added > 0) {
-    renderList(side);
-    renderMatrix();
-  } else {
-    alert(side === 'A' ? 'Новых сохранённых оригиналов в кэше нет.' : 'Новых сохранённых кандидатов в кэше нет.');
-  }
+  if (added > 0) { renderList(side); renderMatrix(); }
+  else alert(side === 'A' ? 'Новых оригиналов в кэше нет.' : 'Новых кандидатов в кэше нет.');
 }
 
 // ============================== Состояние и UI ==============================
 
 const state = {
-  A: [],
-  B: [],
-  sel: null,
-  viewMode: 'matrix', // 'matrix' | 'top75'
-  filters: {
-    search: '',
-    minScore: 0,
-    bpmMode: 'all',
-    sortBy: 'best_desc',
-  },
+  A: [], B: [], sel: null, viewMode: 'matrix',
+  filters: { search: '', minScore: 0, bpmMode: 'all', sortBy: 'best_desc' },
 };
 
 let audioCtx = null;
@@ -966,11 +1145,25 @@ function stopPlayback() {
 const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 const ICON_STOP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>';
 
-const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+function fmtTime(s) {
+  const sec = Math.max(0, Number(s) || 0);
+  return `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+}
 
-async function decodeFile(file) {
-  const ab = await file.arrayBuffer();
-  return await ctx().decodeAudioData(ab);
+function parseTimeInput(str) {
+  const v = String(str || '').trim();
+  if (!v) return null;
+  if (v.includes(':')) {
+    const [m, s] = v.split(':').map(Number);
+    if (!Number.isFinite(m) || !Number.isFinite(s)) return null;
+    return Math.max(0, m * 60 + s);
+  }
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, n) : null;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
 async function addFiles(side, fileList) {
@@ -984,44 +1177,34 @@ async function addFiles(side, fileList) {
       id: Math.random().toString(36).slice(2),
       name: baseName,
       fileName: file.name,
-      file,
-      buffer: null,
-      feat: null,
-      status: 'decoding',
-      fromCache: false,
+      file, buffer: null, feat: null, status: 'decoding', fromCache: false,
     };
     arr.push(item);
     renderList(side);
 
     if (cached && cached.feat) {
-      item.feat = cached.feat;
+      item.feat = structuredClone(cached.feat);
       item.status = 'ready';
       item.fromCache = true;
-      await idbPut({
-        ...cached,
-        cacheKey: makeCacheKey(baseName, cached.feat.duration),
-        name: baseName,
-        fileName: file.name,
-        side,
-      });
       renderList(side);
       renderMatrix();
       continue;
     }
 
     try {
-      item.buffer = await decodeFile(file);
+      const ab = await file.arrayBuffer();
+      item.buffer = await ctx().decodeAudioData(ab);
       item.status = 'analyzing';
       renderList(side);
-      await new Promise(r => setTimeout(r, 25));
+      await new Promise(r => setTimeout(r, 20));
       item.feat = analyzeBuffer(item.buffer);
       item.status = 'ready';
       await idbPut({
-        cacheKey: makeCacheKey(baseName, item.feat.duration),
+        cacheKey: makeCacheKey(baseName, item.feat.rawDuration),
         name: baseName,
         fileName: file.name,
         side,
-        feat: item.feat,
+        feat: structuredClone(item.feat),
         cachedAt: new Date().toISOString(),
       });
     } catch (e) {
@@ -1034,9 +1217,8 @@ async function addFiles(side, fileList) {
 }
 
 function removeTrack(side, id) {
-  const arr = state[side];
-  const i = arr.findIndex(t => t.id === id);
-  if (i >= 0) { arr.splice(i, 1); stopPlayback(); renderList(side); renderMatrix(); }
+  const i = state[side].findIndex(t => t.id === id);
+  if (i >= 0) { state[side].splice(i, 1); stopPlayback(); renderList(side); renderMatrix(); }
 }
 
 function clearSide(side) {
@@ -1054,8 +1236,7 @@ function drawSpark(canvas, curve, color) {
   const g = canvas.getContext('2d');
   g.scale(dpr, dpr);
   g.clearRect(0, 0, w, h);
-  const n = curve.length;
-  const bw = w / n;
+  const n = curve.length, bw = w / n;
   g.fillStyle = color;
   for (let i = 0; i < n; i++) {
     const bh = Math.max(1, curve[i] * (h - 3));
@@ -1067,8 +1248,7 @@ function renderList(side) {
   const list = document.getElementById(side === 'A' ? 'listA' : 'listB');
   const color = side === 'A' ? '#FF9E40' : '#00FF66';
   const arr = state[side];
-  document.getElementById(side === 'A' ? 'countA' : 'countB').textContent =
-    `${arr.length} ${plural(arr.length, 'трек', 'трека', 'треков')}`;
+  document.getElementById(side === 'A' ? 'countA' : 'countB').textContent = `${arr.length} треков`;
   list.innerHTML = '';
   if (!arr.length) {
     list.innerHTML = '<div class="empty">Пока пусто — добавьте аудиофайлы или загрузите из кэша</div>';
@@ -1078,28 +1258,79 @@ function renderList(side) {
     const row = document.createElement('div');
     row.className = 'track';
     const canPlay = t.status === 'ready' && !!t.buffer;
-    let meta;
+    let meta, trimHtml = '';
     if (t.status === 'decoding') meta = '<span>чтение файла…</span>';
     else if (t.status === 'analyzing') meta = '<span>анализ звука…</span>';
     else if (t.status === 'error') meta = '<span class="err">не удалось прочитать файл</span>';
     else {
+      const f = t.feat;
+      const eff = effectiveDuration(f);
       const cacheBadge = t.fromCache ? '<span class="badge-cache">кэш</span>' : '';
-      const noAudioNote = !t.buffer ? '<span style="color:var(--faint)">(только данные)</span>' : '';
-      meta = `<span>${t.feat.bpm ? t.feat.bpm + ' BPM' : 'BPM ?'}</span><span>${t.feat.key}</span><span>${fmtTime(t.feat.duration)}</span>${cacheBadge}${noAudioNote}`;
+      meta = `<span>${f.bpm ? f.bpm + ' BPM' : 'BPM ?'}</span><span>${f.key}</span><span>${fmtTime(eff)}</span>${cacheBadge}`;
+      trimHtml = `
+        <div class="trim-bar">
+          <span>старт</span>
+          <input class="trim-input" data-role="start" value="${fmtTime(f.trimStart ?? 0)}" title="Начало фрагмента (м:сс или сек)">
+          <span>конец</span>
+          <input class="trim-input" data-role="end" value="${fmtTime(f.trimEnd ?? f.rawDuration ?? f.duration)}" title="Конец фрагмента (м:сс или сек)">
+          <button class="trim-btn" type="button" data-role="auto" title="Автоопределение границ">Авто</button>
+        </div>`;
     }
     row.innerHTML = `
-      <button class="track__play" type="button" title="${canPlay ? 'Слушать' : 'Аудио не загружено (данные из кэша)'}" ${canPlay ? '' : 'disabled'}>${ICON_PLAY}</button>
+      <button class="track__play" type="button" ${canPlay ? '' : 'disabled'}>${ICON_PLAY}</button>
       <div class="track__body">
         <div class="track__name" title="${esc(t.fileName || t.name)}">${esc(t.name)}</div>
         <div class="track__meta">${meta}</div>
+        ${trimHtml}
         ${t.status === 'ready' ? '<canvas class="spark"></canvas>' : ''}
       </div>
       <button class="track__rm" type="button" title="Убрать">×</button>`;
+
     const playBtn = row.querySelector('.track__play');
     if (canPlay) playBtn.addEventListener('click', () => togglePlay(t, playBtn));
     row.querySelector('.track__rm').addEventListener('click', () => removeTrack(side, t.id));
+
+    if (t.status === 'ready') {
+      const startInp = row.querySelector('[data-role="start"]');
+      const endInp = row.querySelector('[data-role="end"]');
+      const autoBtn = row.querySelector('[data-role="auto"]');
+      const commitTrim = async () => {
+        const s = parseTimeInput(startInp.value);
+        const e = parseTimeInput(endInp.value);
+        if (s == null || e == null) return;
+        applyTrimToTrack(t, s, e);
+        await idbPut({
+          cacheKey: makeCacheKey(t.name, t.feat.rawDuration ?? t.feat.duration),
+          name: t.name,
+          fileName: t.fileName,
+          side,
+          feat: structuredClone(t.feat),
+          cachedAt: new Date().toISOString(),
+        });
+        renderList(side);
+        renderMatrix();
+      };
+      startInp.addEventListener('change', commitTrim);
+      endInp.addEventListener('change', commitTrim);
+      autoBtn.addEventListener('click', async () => {
+        if (!t.buffer) return;
+        const samples = mixdownResample(t.buffer, 11025);
+        const b = detectBounds(samples, 11025, t.buffer.duration);
+        applyTrimToTrack(t, b.trimStart, b.trimEnd);
+        await idbPut({
+          cacheKey: makeCacheKey(t.name, t.feat.rawDuration ?? t.feat.duration),
+          name: t.name,
+          fileName: t.fileName,
+          side,
+          feat: structuredClone(t.feat),
+          cachedAt: new Date().toISOString(),
+        });
+        renderList(side);
+        renderMatrix();
+      });
+      drawSpark(row.querySelector('.spark'), t.feat.curve, color);
+    }
     list.appendChild(row);
-    if (t.status === 'ready') drawSpark(row.querySelector('.spark'), t.feat.curve, color);
   }
 }
 
@@ -1111,24 +1342,97 @@ function togglePlay(t, btn) {
   const src = c.createBufferSource();
   src.buffer = t.buffer;
   src.connect(c.destination);
-  src.start();
+  const startAt = Math.max(0, t.feat?.trimStart ?? 0);
+  const endAt = Math.min(t.buffer.duration, t.feat?.trimEnd ?? t.buffer.duration);
+  const dur = Math.max(0.2, endAt - startAt);
+  src.start(0, startAt, dur);
   btn.classList.add('on');
   btn.innerHTML = ICON_STOP;
   player = { src, btn };
   src.onended = () => { if (player && player.src === src) stopPlayback(); };
 }
 
-function plural(n, a, b, c) {
-  const m = n % 100, d = n % 10;
-  if (m > 10 && m < 20) return c;
-  if (d > 1 && d < 5) return b;
-  if (d === 1) return a;
-  return c;
+// ============================== Настройки UI ==============================
+
+function syncSettingsUI() {
+  const w = settings.weights;
+  const map = [
+    ['wBpm', 'vBpm', w.bpm],
+    ['wEnergy', 'vEnergy', w.energy],
+    ['wDyn', 'vDyn', w.dyn],
+    ['wKey', 'vKey', w.key],
+    ['wBright', 'vBright', w.bright],
+    ['wDur', 'vDur', w.dur],
+  ];
+  for (const [inpId, valId, val] of map) {
+    document.getElementById(inpId).value = val;
+    document.getElementById(valId).textContent = `${val}%`;
+  }
+  const sum = w.bpm + w.energy + w.dyn + w.key + w.bright + w.dur;
+  document.getElementById('weightSumLabel').textContent = `Сумма весов: ${sum}%`;
+  document.getElementById('shortGrace').value = settings.shortGrace;
+  document.getElementById('vShortGrace').textContent = `${settings.shortGrace} с`;
+  document.getElementById('shortPenalty').value = settings.shortPenalty;
+  document.getElementById('vShortPenalty').textContent = settings.shortPenalty.toFixed(2);
 }
 
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, ch => 
-  ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '\'' }[ch]));
+function bindSettings() {
+  const panel = document.getElementById('settingsPanel');
+  const toggleBtn = document.getElementById('toggleSettingsBtn');
+  toggleBtn.addEventListener('click', () => {
+    panel.classList.toggle('hidden');
+    toggleBtn.classList.toggle('active', !panel.classList.contains('hidden'));
+  });
+
+  const keys = [
+    ['wBpm', 'bpm'], ['wEnergy', 'energy'], ['wDyn', 'dyn'],
+    ['wKey', 'key'], ['wBright', 'bright'], ['wDur', 'dur'],
+  ];
+  for (const [id, prop] of keys) {
+    document.getElementById(id).addEventListener('input', e => {
+      settings.weights[prop] = +e.target.value;
+      saveSettings();
+      syncSettingsUI();
+      renderMatrix();
+    });
+  }
+
+  document.getElementById('shortGrace').addEventListener('change', e => {
+    settings.shortGrace = Math.max(0, +e.target.value || 0);
+    saveSettings();
+    syncSettingsUI();
+    renderMatrix();
+  });
+
+  document.getElementById('shortPenalty').addEventListener('change', e => {
+    settings.shortPenalty = Math.min(0.8, Math.max(0, +e.target.value || 0));
+    saveSettings();
+    syncSettingsUI();
+    renderMatrix();
+  });
+
+  document.getElementById('normWeightsBtn').addEventListener('click', () => {
+    const w = settings.weights;
+    const sum = w.bpm + w.energy + w.dyn + w.key + w.bright + w.dur || 1;
+    let acc = 0;
+    const order = ['bpm', 'energy', 'dyn', 'key', 'bright', 'dur'];
+    order.forEach((k, idx) => {
+      if (idx === order.length - 1) w[k] = Math.max(0, 100 - acc);
+      else { w[k] = Math.round((w[k] / sum) * 100); acc += w[k]; }
+    });
+    saveSettings();
+    syncSettingsUI();
+    renderMatrix();
+  });
+
+  document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+    settings = structuredClone(DEFAULT_SETTINGS);
+    saveSettings();
+    syncSettingsUI();
+    renderMatrix();
+  });
+
+  syncSettingsUI();
 }
 
 // ============================== Фильтры и матрица ==============================
@@ -1150,27 +1454,19 @@ function matchesBpmFilter(sim, mode) {
 function matchesCellFilter(orig, cand, sim) {
   const f = state.filters;
   const q = f.search.trim().toLowerCase();
-  if (q) {
-    const matchName = orig.name.toLowerCase().includes(q) || cand.name.toLowerCase().includes(q);
-    if (!matchName) return false;
-  }
+  if (q && !(orig.name.toLowerCase().includes(q) || cand.name.toLowerCase().includes(q))) return false;
   if (!sim) return f.minScore === 0 && f.bpmMode === 'all';
-  if (sim.score < f.minScore) return false;
-  if (!matchesBpmFilter(sim, f.bpmMode)) return false;
+  if (sim.score < f.minScore || !matchesBpmFilter(sim, f.bpmMode)) return false;
   return true;
 }
 
 function collectTopPairs(rawSims) {
   const pairs = [];
-  state.A.forEach((a, ai) => {
-    state.B.forEach((b, bi) => {
-      const s = rawSims[ai][bi];
-      if (!s || s.score < 75) return;
-      if (!matchesCellFilter(a, b, s)) return;
-      pairs.push({ ai, bi, a, b, sim: s });
-    });
-  });
-
+  state.A.forEach((a, ai) => state.B.forEach((b, bi) => {
+    const s = rawSims[ai][bi];
+    if (!s || s.score < 75 || !matchesCellFilter(a, b, s)) return;
+    pairs.push({ ai, bi, a, b, sim: s });
+  }));
   const sortBy = state.filters.sortBy;
   pairs.sort((p1, p2) => {
     if (sortBy === 'best_asc') return p1.sim.score - p2.sim.score;
@@ -1182,42 +1478,37 @@ function collectTopPairs(rawSims) {
   });
   return pairs;
 }
+
 function renderTopList(rawSims) {
   const box = document.getElementById('topList');
   const pairs = collectTopPairs(rawSims);
   document.getElementById('filterSummary').textContent = `Найдено пар ≥ 75: ${pairs.length}`;
-
   if (!pairs.length) {
     box.innerHTML = '<div class="empty">Нет пар с совпадением 75+ под текущие фильтры</div>';
     return;
   }
-
   box.innerHTML = pairs.map(p => {
     const isSel = state.sel && state.sel.ai === p.ai && state.sel.bi === p.bi;
     const diffStr = p.sim.bpmDiff != null ? `Δ ${p.sim.bpmDiff.toFixed(1)} BPM` : 'BPM ?';
-    const bpmPair = `${p.a.feat?.bpm ?? '?'} → ${p.b.feat?.bpm ?? '?'} BPM`;
-    const keyPair = `${p.a.feat?.key ?? '—'} · ${p.b.feat?.key ?? '—'}`;
+    const durTag = p.sim.durInfo.tooShort ? ` · короче на ${p.sim.durInfo.shortBy.toFixed(1)}с` : '';
     return `
       <button type="button" class="top-item ${isSel ? 'sel' : ''}" data-ai="${p.ai}" data-bi="${p.bi}">
         <div class="top-score">${p.sim.score}</div>
         <div class="top-main">
           <div class="top-pair"><span class="na">${esc(p.a.name)}</span> → <span class="nb">${esc(p.b.name)}</span></div>
           <div class="top-meta">
-            <span>${bpmPair} (${diffStr})</span>
-            <span>Тональность: ${keyPair}</span>
-            <span>Энергия: ${Math.round(p.sim.parts.energy * 100)}%</span>
+            <span>${p.a.feat?.bpm ?? '?'} → ${p.b.feat?.bpm ?? '?'} BPM (${diffStr})</span>
+            <span>Тональность: ${p.a.feat?.key ?? '—'} · ${p.b.feat?.key ?? '—'}</span>
+            <span>Энергия: ${Math.round(p.sim.parts.energy * 100)}%${durTag}</span>
           </div>
         </div>
         <div class="top-badge">Разбор →</div>
-      </button>
-    `;
+      </button>`;
   }).join('');
-
   box.querySelectorAll('button.top-item').forEach(btn => {
     btn.addEventListener('click', () => {
       state.sel = { ai: +btn.dataset.ai, bi: +btn.dataset.bi };
-      renderMatrix();
-      renderDetail();
+      renderMatrix(); renderDetail();
       document.getElementById('detailSec').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   });
@@ -1230,8 +1521,7 @@ function renderMatrix() {
   const topBox = document.getElementById('topViewBox');
   const minScoreGroup = document.getElementById('minScoreGroup');
 
-  const hasA = state.A.length, hasB = state.B.length;
-  if (!hasA || !hasB) {
+  if (!state.A.length || !state.B.length) {
     sec.classList.add('hidden');
     document.getElementById('detailSec').classList.add('hidden');
     return;
@@ -1248,69 +1538,50 @@ function renderMatrix() {
 
   if (isTop) {
     renderTopList(rawSims);
-    if (state.sel && rawSims[state.sel.ai] && rawSims[state.sel.ai][state.sel.bi]) renderDetail();
+    if (state.sel && rawSims[state.sel.ai]?.[state.sel.bi]) renderDetail();
     else document.getElementById('detailSec').classList.add('hidden');
     return;
   }
 
   const rowIndices = state.A.map((_, idx) => idx);
   const sortBy = state.filters.sortBy;
-  if (sortBy === 'best_desc') {
-    rowIndices.sort((i, j) => Math.max(-1, ...rawSims[j].map(s => s ? s.score : -1)) - Math.max(-1, ...rawSims[i].map(s => s ? s.score : -1)));
-  } else if (sortBy === 'best_asc') {
-    rowIndices.sort((i, j) => Math.max(-1, ...rawSims[i].map(s => s ? s.score : -1)) - Math.max(-1, ...rawSims[j].map(s => s ? s.score : -1)));
-  } else if (sortBy === 'bpm_asc') {
-    rowIndices.sort((i, j) => (state.A[i].feat?.bpm ?? 999) - (state.A[j].feat?.bpm ?? 999));
-  } else if (sortBy === 'bpm_desc') {
-    rowIndices.sort((i, j) => (state.A[j].feat?.bpm ?? -1) - (state.A[i].feat?.bpm ?? -1));
-  } else if (sortBy === 'name_asc') {
-    rowIndices.sort((i, j) => state.A[i].name.localeCompare(state.A[j].name, 'ru'));
-  } else if (sortBy === 'name_desc') {
-    rowIndices.sort((i, j) => state.A[j].name.localeCompare(state.A[i].name, 'ru'));
-  }
+  if (sortBy === 'best_desc') rowIndices.sort((i, j) => Math.max(-1, ...rawSims[j].map(s => s ? s.score : -1)) - Math.max(-1, ...rawSims[i].map(s => s ? s.score : -1)));
+  else if (sortBy === 'best_asc') rowIndices.sort((i, j) => Math.max(-1, ...rawSims[i].map(s => s ? s.score : -1)) - Math.max(-1, ...rawSims[j].map(s => s ? s.score : -1)));
+  else if (sortBy === 'bpm_asc') rowIndices.sort((i, j) => (state.A[i].feat?.bpm ?? 999) - (state.A[j].feat?.bpm ?? 999));
+  else if (sortBy === 'bpm_desc') rowIndices.sort((i, j) => (state.A[j].feat?.bpm ?? -1) - (state.A[i].feat?.bpm ?? -1));
+  else if (sortBy === 'name_asc') rowIndices.sort((i, j) => state.A[i].name.localeCompare(state.A[j].name, 'ru'));
+  else if (sortBy === 'name_desc') rowIndices.sort((i, j) => state.A[j].name.localeCompare(state.A[i].name, 'ru'));
 
-  const hasActiveFilter =
-    state.filters.minScore > 0 ||
-    state.filters.bpmMode !== 'all' ||
-    state.filters.search.trim().length > 0;
-
-  let matchedCount = 0;
-  let totalPairs = 0;
+  const hasActiveFilter = state.filters.minScore > 0 || state.filters.bpmMode !== 'all' || state.filters.search.trim().length > 0;
+  let matchedCount = 0, totalPairs = 0;
 
   let html = '<thead><tr><th>оригинал \\ кандидат</th>';
   state.B.forEach(b => {
-    const bpmTag = b.feat && b.feat.bpm ? ` (${b.feat.bpm})` : '';
+    const bpmTag = b.feat?.bpm ? ` (${b.feat.bpm})` : '';
     html += `<th title="${esc((b.fileName || b.name) + bpmTag)}">${esc(b.name)}<span class="row-bpm">${bpmTag}</span></th>`;
   });
   html += '</tr></thead><tbody>';
 
   rowIndices.forEach(ai => {
     const a = state.A[ai];
-    const aBpm = a.feat && a.feat.bpm ? `${a.feat.bpm} BPM` : '';
+    const aBpm = a.feat?.bpm ? `${a.feat.bpm} BPM` : '';
     html += `<tr><th title="${esc(a.fileName || a.name)}">${esc(a.name)}<span class="row-bpm">${aBpm}</span></th>`;
-
     let best = -1, bestS = -1;
-    rawSims[ai].forEach((s, bi) => {
-      if (s && s.score > bestS) { bestS = s.score; best = bi; }
-    });
+    rawSims[ai].forEach((s, bi) => { if (s && s.score > bestS) { bestS = s.score; best = bi; } });
 
     state.B.forEach((b, bi) => {
       const s = rawSims[ai][bi];
-      if (!s) {
-        html += '<td><span class="cell"><span>…</span></span></td>';
-        return;
-      }
+      if (!s) { html += '<td><span class="cell"><span>…</span></span></td>'; return; }
       totalPairs++;
       const ok = matchesCellFilter(a, b, s);
       if (ok) matchedCount++;
-
       const cls = ['cell'];
       if (bi === best) cls.push('best');
       if (state.sel && state.sel.ai === ai && state.sel.bi === bi) cls.push('sel');
       if (hasActiveFilter && !ok) cls.push('dimmed');
-
       const diffLabel = s.bpmDiff != null ? `Δ${s.bpmDiff.toFixed(1)} bpm` : '';
-      html += `<td><button type="button" class="${cls.join(' ')}" style="--c:${scoreColor(s.score)}" data-ai="${ai}" data-bi="${bi}" title="${esc(a.name)} × ${esc(b.name)}: ${s.score}/100 (${diffLabel})"><span>${s.score}</span><span class="cell-sub">${diffLabel}</span></button></td>`;
+      const shortMark = s.durInfo.tooShort ? ' · ↓длит' : '';
+      html += `<td><button type="button" class="${cls.join(' ')}" style="--c:${scoreColor(s.score)}" data-ai="${ai}" data-bi="${bi}" title="${esc(a.name)} × ${esc(b.name)}: ${s.score}/100 (${diffLabel}${shortMark})"><span>${s.score}</span><span class="cell-sub">${diffLabel}${shortMark}</span></button></td>`;
     });
     html += '</tr>';
   });
@@ -1318,21 +1589,18 @@ function renderMatrix() {
   table.innerHTML = html;
 
   document.getElementById('filterSummary').textContent = hasActiveFilter
-    ? `Подходит пар: ${matchedCount} из ${totalPairs}`
-    : `Всего пар: ${totalPairs}`;
+    ? `Подходит пар: ${matchedCount} из ${totalPairs}` : `Всего пар: ${totalPairs}`;
 
   table.querySelectorAll('button.cell[data-ai]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.sel = { ai: +btn.dataset.ai, bi: +btn.dataset.bi };
-      renderMatrix();
-      renderDetail();
+      renderMatrix(); renderDetail();
     });
   });
 
-  if (state.sel && rawSims[state.sel.ai] && rawSims[state.sel.ai][state.sel.bi]) renderDetail();
+  if (state.sel && rawSims[state.sel.ai]?.[state.sel.bi]) renderDetail();
   else document.getElementById('detailSec').classList.add('hidden');
 }
-
 
 function bindFilters() {
   const searchEl = document.getElementById('fSearch');
@@ -1345,73 +1613,28 @@ function bindFilters() {
   const viewMatrixBtn = document.getElementById('viewMatrixBtn');
   const viewTopBtn = document.getElementById('viewTopBtn');
 
-  const syncQuickBtn = () => {
-    const isQuick = state.filters.minScore >= 80 && state.filters.bpmMode === '8';
-    quick80Btn.classList.toggle('active', isQuick);
-  };
-
+  const syncQuickBtn = () => quick80Btn.classList.toggle('active', state.filters.minScore >= 80 && state.filters.bpmMode === '8');
   const syncViewTabs = () => {
     viewMatrixBtn.classList.toggle('active', state.viewMode === 'matrix');
     viewTopBtn.classList.toggle('active', state.viewMode === 'top75');
   };
 
-  viewMatrixBtn.addEventListener('click', () => {
-    state.viewMode = 'matrix';
-    syncViewTabs();
-    renderMatrix();
-  });
-
-  viewTopBtn.addEventListener('click', () => {
-    state.viewMode = 'top75';
-    syncViewTabs();
-    renderMatrix();
-  });
-
-  searchEl.addEventListener('input', () => {
-    state.filters.search = searchEl.value;
-    renderMatrix();
-  });
-
-  rangeEl.addEventListener('input', () => {
-    state.filters.minScore = +rangeEl.value;
-    rangeValEl.textContent = `${state.filters.minScore}+`;
-    syncQuickBtn();
-    renderMatrix();
-  });
-
-  bpmEl.addEventListener('change', () => {
-    state.filters.bpmMode = bpmEl.value;
-    syncQuickBtn();
-    renderMatrix();
-  });
-
-  sortEl.addEventListener('change', () => {
-    state.filters.sortBy = sortEl.value;
-    renderMatrix();
-  });
-
+  viewMatrixBtn.addEventListener('click', () => { state.viewMode = 'matrix'; syncViewTabs(); renderMatrix(); });
+  viewTopBtn.addEventListener('click', () => { state.viewMode = 'top75'; syncViewTabs(); renderMatrix(); });
+  searchEl.addEventListener('input', () => { state.filters.search = searchEl.value; renderMatrix(); });
+  rangeEl.addEventListener('input', () => { state.filters.minScore = +rangeEl.value; rangeValEl.textContent = `${state.filters.minScore}+`; syncQuickBtn(); renderMatrix(); });
+  bpmEl.addEventListener('change', () => { state.filters.bpmMode = bpmEl.value; syncQuickBtn(); renderMatrix(); });
+  sortEl.addEventListener('change', () => { state.filters.sortBy = sortEl.value; renderMatrix(); });
   quick80Btn.addEventListener('click', () => {
-    state.filters.minScore = 80;
-    state.filters.bpmMode = '8';
-    rangeEl.value = '80';
-    rangeValEl.textContent = '80+';
-    bpmEl.value = '8';
-    syncQuickBtn();
-    renderMatrix();
+    state.filters.minScore = 80; state.filters.bpmMode = '8';
+    rangeEl.value = '80'; rangeValEl.textContent = '80+'; bpmEl.value = '8';
+    syncQuickBtn(); renderMatrix();
   });
-
   resetBtn.addEventListener('click', () => {
     state.filters = { search: '', minScore: 0, bpmMode: 'all', sortBy: 'best_desc' };
-    searchEl.value = '';
-    rangeEl.value = '0';
-    rangeValEl.textContent = '0+';
-    bpmEl.value = 'all';
-    sortEl.value = 'best_desc';
-    syncQuickBtn();
-    renderMatrix();
+    searchEl.value = ''; rangeEl.value = '0'; rangeValEl.textContent = '0+'; bpmEl.value = 'all'; sortEl.value = 'best_desc';
+    syncQuickBtn(); renderMatrix();
   });
-
-  sortEl.value = state.filters.sortBy;
   syncViewTabs();
 }
 
@@ -1440,35 +1663,33 @@ function renderDetail() {
   else if (s.score >= 55) { v.className = 'verdict verdict--w'; v.textContent = 'СРЕДНЕ — ПРОВЕРЬТЕ ВРУЧНУЮ'; }
   else { v.className = 'verdict verdict--b'; v.textContent = 'СКОРЕЕ НЕ ПОДОЙДЁТ'; }
 
-  document.getElementById('dNames').innerHTML =
-    `<b class="na">${esc(A.name)}</b> ← заменяется на → <b class="nb">${esc(B.name)}</b>`;
+  document.getElementById('dNames').innerHTML = `<b class="na">${esc(A.name)}</b> ← заменяется на → <b class="nb">${esc(B.name)}</b>`;
 
   const fa = A.feat, fb = B.feat;
+  const durA = s.durInfo.durA, durB = s.durInfo.durB;
   document.getElementById('dBars').innerHTML =
     bar('Темп, BPM', fa.bpm || 0, fb.bpm || 0, fa.bpm ?? '—', fb.bpm ?? '—') +
-    bar('Яркость (спектральный центроид), Гц', fa.centroid, fb.centroid, fa.centroid, fb.centroid) +
+    bar('Яркость (центроид), Гц', fa.centroid, fb.centroid, fa.centroid, fb.centroid) +
     bar('Доля низких частот', fa.lowRatio, fb.lowRatio, fa.lowRatio.toFixed(2), fb.lowRatio.toFixed(2)) +
     bar('Контраст куплет/припев', fa.dyn, fb.dyn, fa.dyn.toFixed(2), fb.dyn.toFixed(2)) +
-    bar('Длительность, с', fa.duration, fb.duration, fmtTime(fa.duration), fmtTime(fb.duration)) +
+    bar('Длительность (с учётом границ), с', durA, durB, fmtTime(durA), fmtTime(durB)) +
     `<div class="bar__label" style="margin-top:2px"><span>Тональность</span><b>${fa.key} · ${fb.key}</b></div>`;
 
   drawCompareChart(document.getElementById('dChart'), fa.curve, fb.curve);
 
   const tips = [];
-  if (s.bpmDiff != null) {
-    if (s.bpmDiff <= 3) tips.push(`<b>Темп почти идеальный</b> — расхождение ${s.bpmDiff.toFixed(1)} BPM. Движения попадут в бит без правки карты.`);
-    else if (s.bpmDiff <= 8) tips.push(`Расхождение темпа ${s.bpmDiff.toFixed(1)} BPM — трек можно слегка ускорить/замедлить до ${fa.bpm} BPM.`);
-    else if (fa.bpm && fb.bpm && (Math.abs(fa.bpm - fb.bpm * 2) <= 5 || Math.abs(fa.bpm * 2 - fb.bpm) <= 5))
-      tips.push(`Темпы отличаются примерно вдвое (${fa.bpm} против ${fb.bpm} BPM) — движения лягут на каждый второй бит.`);
-    else tips.push(`<b>Темп сильно не совпадает</b>: ${fa.bpm ?? '?'} против ${fb.bpm ?? '?'} BPM. Для танца это критично.`);
+  if (s.durInfo.tooShort) {
+    tips.push(`<b>Кандидат короче оригинала на ${s.durInfo.shortBy.toFixed(1)} с</b> (допуск ${settings.shortGrace} с) — применён штраф за укорочение.`);
+  } else if (s.durInfo.signedDiff > 15) {
+    tips.push(`Кандидат длиннее оригинала на ${Math.round(s.durInfo.signedDiff)} с — штраф за укорочение не применяется.`);
   }
-  if (s.curveCorr >= 0.6) tips.push(`Структура энергетики похожа (корреляция ${s.curveCorr.toFixed(2)}) — куплеты и припевы совпадают по динамике.`);
-  else if (s.curveCorr < 0.2) tips.push(`Структура энергетики сильно отличается — проверьте график огибающей.`);
-  if (fa.keyRoot >= 0 && fb.keyRoot >= 0 && fa.key === fb.key)
-    tips.push(`Тональность совпадает (${fa.key}) — бонус к слитности звучания.`);
-  if (Math.abs(fa.duration - fb.duration) > 15)
-    tips.push(`Длительность отличается на ${Math.round(Math.abs(fa.duration - fb.duration))} с.`);
-  if (!tips.length) tips.push('Параметры в допустимых пределах.');
+  if (s.bpmDiff != null) {
+    if (s.bpmDiff <= 3) tips.push(`<b>Темп почти идеальный</b> — расхождение ${s.bpmDiff.toFixed(1)} BPM.`);
+    else if (s.bpmDiff <= 8) tips.push(`Расхождение темпа ${s.bpmDiff.toFixed(1)} BPM — трек можно слегка подтянуть до ${fa.bpm} BPM.`);
+    else tips.push(`<b>Темп сильно отличается</b>: ${fa.bpm ?? '?'} против ${fb.bpm ?? '?'} BPM.`);
+  }
+  if (s.curveCorr >= 0.6) tips.push(`Структура энергетики похожа (корреляция ${s.curveCorr.toFixed(2)}).`);
+  if (fa.keyRoot >= 0 && fb.keyRoot >= 0 && fa.key === fb.key) tips.push(`Тональность совпадает (${fa.key}).`);
   document.getElementById('dTips').innerHTML = tips.map(t => `<div class="tip">${t}</div>`).join('');
 }
 
@@ -1479,19 +1700,10 @@ function drawCompareChart(canvas, ca, cb) {
   const g = canvas.getContext('2d');
   g.scale(dpr, dpr);
   g.clearRect(0, 0, w, h);
-
   g.strokeStyle = 'rgba(255,255,255,.06)';
-  g.lineWidth = 1;
-  for (let i = 1; i < 4; i++) {
-    const y = (h / 4) * i;
-    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
-  }
-  for (let i = 1; i < 8; i++) {
-    const x = (w / 8) * i;
-    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
-  }
-
-  const draw = (curve, color, fill) => {
+  for (let i = 1; i < 4; i++) { const y = (h / 4) * i; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  for (let i = 1; i < 8; i++) { const x = (w / 8) * i; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  const draw = (curve, color) => {
     const n = curve.length;
     g.beginPath();
     for (let i = 0; i < n; i++) {
@@ -1499,22 +1711,12 @@ function drawCompareChart(canvas, ca, cb) {
       const y = h - 8 - curve[i] * (h - 24);
       i ? g.lineTo(x, y) : g.moveTo(x, y);
     }
-    if (fill) {
-      g.save();
-      g.lineTo(w, h); g.lineTo(0, h); g.closePath();
-      g.globalAlpha = 0.10; g.fillStyle = color; g.fill();
-      g.restore();
-      g.beginPath();
-      for (let i = 0; i < n; i++) {
-        const x = (i / (n - 1)) * w;
-        const y = h - 8 - curve[i] * (h - 24);
-        i ? g.lineTo(x, y) : g.moveTo(x, y);
-      }
-    }
+    g.save(); g.lineTo(w, h); g.lineTo(0, h); g.closePath();
+    g.globalAlpha = 0.10; g.fillStyle = color; g.fill(); g.restore();
     g.strokeStyle = color; g.lineWidth = 1.8; g.stroke();
   };
-  draw(ca, '#FF9E40', true);
-  draw(cb, '#00FF66', true);
+  draw(ca, '#FF9E40');
+  draw(cb, '#00FF66');
 }
 
 // ============================== Ввод файлов и кэш-кнопки ==============================
@@ -1545,24 +1747,18 @@ document.getElementById('importCacheFile').addEventListener('change', async e =>
   e.target.value = '';
 });
 document.getElementById('clearCacheBtn').addEventListener('click', async () => {
-  if (confirm('Очистить весь локальный кэш проанализированных треков?')) {
-    await idbClear();
-  }
+  if (confirm('Очистить весь локальный кэш проанализированных треков?')) await idbClear();
 });
 document.getElementById('clearA').addEventListener('click', () => clearSide('A'));
 document.getElementById('clearB').addEventListener('click', () => clearSide('B'));
 
 bindDrop('dropA', 'fileA', 'A');
 bindDrop('dropB', 'fileB', 'B');
+bindSettings();
 bindFilters();
 renderList('A');
 renderList('B');
-
-idbLoadAll().then(() => {
-  updateCacheInfo();
-});
-
-console.log('[app] ready with cache & filters');
+idbLoadAll().then(() => updateCacheInfo());
 </script>
 </body>
 </html>
